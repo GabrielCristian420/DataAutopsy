@@ -80,6 +80,8 @@ These are local smoke tests from December 2026. They exercise specific prompts, 
 
 | Trial | Observation |
 |---|---|
+| Codex CLI 0.177.3 received a question about missing orders in a fresh Windows project with the skill installed. The prompt did not name the skill. | With local command execution enabled, the agent loaded the skill, ran the checker, found one missing row at `b2` and verified the stable retry. It first passed the output folder to the verifier, then selected `result.json` and confirmed the mismatch. The instructions now show the complete command. |
+| The skills CLI 1.10.1 scanned a local checkout on Windows. | It listed one skill. Installing it into a separate project for Codex produced five files identical to the originals, including the MIT license. |
 | Installed the wheel and skill in an empty Windows project with spaces in the path. | The order-key trial kept both rows on retry. The installed verifier accepted that report for `by_order.sql` and rejected it for `by_customer.sql`. A second install refused to overwrite the skill. |
 | An agent opened the checkout instructions manually and ran the customer-key example. | It checked both hashes and six dbt invocations. It reported one missing row at `b2`, a stable retry and a proposed control without editing SQL. |
 | Another agent received a customer-key report for an order-key question. | It ran the bundled verifier, got exit 2 and declined to report a bug against the other model. A separate agent with no skill reached the same conclusion manually. |

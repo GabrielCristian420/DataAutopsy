@@ -31,7 +31,13 @@ In the DataAutopsy checkout, the equivalent example is
 uv run --locked dataautopsy check --model examples/dbt/models/by_customer.sql --configured-key customer_id --case examples/dbt/cases/orders.json --out runs/skill-orders
 ```
 
-Check the fresh report with [verify.py](scripts/verify.py) relative to this skill. Pass the report, model, case and **observed** checker exit in order. The verifier returns 0 for consistent evidence of either verdict. It cannot establish freshness on its own.
+Check the fresh `NEW_DIR/result.json` file with [verify.py](scripts/verify.py) from this skill. Substitute the exact paths and **observed** checker exit, including exit 1 for a mismatch.
+
+```sh
+python .agents/skills/dbt-incremental-parity/scripts/verify.py NEW_DIR/result.json MODEL.sql CASE.json EXIT_CODE
+```
+
+The verifier returns 0 for consistent evidence of either verdict. It cannot establish freshness on its own.
 
 - **0 and match** mean agreement on this input only.
 - **1 and mismatch** show a difference only with complete evidence. An import error can also exit 1.
