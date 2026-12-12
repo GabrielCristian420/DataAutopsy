@@ -1,0 +1,62 @@
+name: Project guide
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/index.html
+      - docs/sitemap.xml
+      - docs/demo/orders.mp4
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-guide
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Package the guide and project-scoped IndexNow verification file
+        run: |
+          mkdir -p site/demo
+          cp docs/index.html docs/sitemap.xml site/
+          cp docs/demo/orders.mp4 site/demo/
+          key=$(openssl rand -hex 16)
+          echo "::add-mask::$key"
+          printf '%s' "$key" > "site/$key.txt"
+          echo "INDEXNOW_KEY=$key" >> "$GITHUB_ENV"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - name: Deploy guide
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Notify IndexNow about this guide
+        if: github.repository == 'GabrielCristian420/DataAutopsy'
+        continue-on-error: true
+        run: |
+          base='https://gabrielcristian420.github.io/DataAutopsy/'
+          key_url="$base$INDEXNOW_KEY.txt"
+          proof=$(curl --fail --silent --retry 5 --retry-all-errors --max-time 15 "$key_url")
+          test "$proof" = "$INDEXNOW_KEY"
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            --write-out 'IndexNow returned HTTP %{http_code}\n' \
+            --get https://api.indexnow.org/indexnow \
+            --data-urlencode "url=$base" --data-urlencode "key=$INDEXNOW_KEY" \
+            --data-urlencode "keyLocation=$key_url"

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataAutopsy | Test dbt incremental models against a full refresh</title>
+  <meta name="description" content="Find missing rows, late events and duplicate writes in dbt incremental models. Replay synthetic batches locally with DuckDB, a Python CLI and an agent skill.">
+  <link rel="canonical" href="https://gabrielcristian420.github.io/DataAutopsy/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DataAutopsy — Why did a successful dbt run lose an order?">
+  <meta property="og:description" content="Change the unique key in a two-order example. Compare the incremental table with a full refresh, then reproduce it locally.">
+  <meta property="og:url" content="https://gabrielcristian420.github.io/DataAutopsy/">
+  <meta name="theme-color" content="#122d2b">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "DataAutopsy",
+    "description": "A CLI and agent skill for testing dbt incremental models against a full refresh on DuckDB.",
+    "url": "https://gabrielcristian420.github.io/DataAutopsy/",
+    "codeRepository": "https://github.com/GabrielCristian420/DataAutopsy",
+    "programmingLanguage": ["Python", "SQL"],
+    "license": "https://github.com/GabrielCristian420/DataAutopsy/blob/main/LICENSE",
+    "author": {"@type": "Person", "name": "Gabriel Cristian Bîcu"}
+  }
+  </script>
+  <style>
+    *{box-sizing:border-box}
+    :root{--ink:#122d2b;--green:#00694e;--muted:#49625e;--line:#cfdad3;--mono:ui-monospace,Consolas,monospace}
+    body{margin:0;color:var(--ink);background:#f8faf6;font:17px/1.6 system-ui,sans-serif}
+    header,main,footer{max-width:1160px;margin:auto;padding:0 36px}
+    header,footer,nav,.brand,.links,.row,.switch{display:flex;align-items:center}
+    header,footer,.row{justify-content:space-between}
+    header{min-height:84px;border-bottom:1px solid var(--line)}
+    nav,.links{gap:24px;flex-wrap:wrap}
+    a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+    a:hover{text-decoration-thickness:2px}
+    a:focus-visible,button:focus-visible{outline:3px solid #3475de;outline-offset:4px}
+    nav a,.brand,.cta{text-decoration:none;font-weight:650}
+    nav a{font-size:15px;color:var(--ink)}
+    nav a:hover,.brand:hover{text-decoration:underline}
+    .brand{gap:9px;font-size:21px;color:var(--ink);letter-spacing:-.7px}
+    .lead{display:grid;grid-template-columns:1fr .99fr;gap:6%;align-items:center;padding:80px 0}
+    .label{font:600 12px/1.6 var(--mono);letter-spacing:.1em;color:var(--green);text-transform:uppercase}
+    h1,h2,h3,p{margin:0}
+    h1{font-size:clamp(44px,5.1vw,68px);line-height:1.04;letter-spacing:-.058em;margin:19px 0 24px}
+    h2{font-size:clamp(28px,3.3vw,40px);line-height:1.16;letter-spacing:-.04em;margin-bottom:16px}
+    h3{font-size:20px;line-height:1.25;letter-spacing:-.025em;margin-bottom:10px}
+    p{color:var(--muted);max-width:70ch}
+    .intro{font-size:19px}
+    .links{margin-top:30px;font-weight:600;font-size:16px}
+    .cta{background:var(--green);color:white;padding:13px 20px;border-radius:7px}
+    .cta:hover{background:#014534}
+    .example{background:var(--ink);color:#f6fff7;padding:clamp(20px,3vw,36px);border-radius:16px;box-shadow:0 16px 35px #12382c16}
+    .example .label{color:#93e5bf}
+    .example p{color:#d5e6de;font-size:16px;margin:12px 0 23px}
+    .switch{gap:5px;background:#0b211f;padding:5px;border-radius:9px}
+    button{font:600 15px var(--mono);color:#c3dad2;border:0;background:transparent;cursor:pointer;flex:1;padding:12px 5px;border-radius:6px}
+    button[aria-pressed=true]{color:#102d29;background:#baf3ce}
+    .row{padding:21px 0;border-bottom:1px solid #ffffff29;gap:10px;font-size:15px}
+    .chips{display:flex;gap:8px;font:600 15px var(--mono)}
+    .chips span{padding:6px 11px;background:#284944;border-radius:5px}
+    .chips .lost{color:#ffb8a2;background:transparent;text-decoration:line-through;border:1px dashed #e7957b}
+    #verdict{margin-top:20px;font-size:15px;color:#ffba9f;min-height:48px}
+    #verdict.good{color:#a7f2c7}
+    section+section,footer{border-top:1px solid var(--line);padding-top:48px;padding-bottom:50px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:32px}
+    .grid p,.grid a{font-size:16px}
+    .grid a{display:inline-block;margin-top:12px}
+    pre{background:#e8efe9;padding:20px 24px;border-left:4px solid var(--green);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:20px 0}
+    code{font: .92em var(--mono);color:var(--ink)}
+    pre code{font-size:15px;line-height:1.7}
+    footer{font-size:14px;gap:10px;flex-wrap:wrap;padding-top:24px;padding-bottom:32px}
+    @media(max-width:850px){
+      header,main,footer{padding-left:22px;padding-right:22px}
+      .lead,.grid{grid-template-columns:1fr;gap:30px}
+      .lead{padding:42px 0}
+      header{min-height:68px}
+      nav{gap:14px}
+      .intro{font-size:17px}
+      .grid{margin-top:24px}
+      .links{gap:16px}
+      .row,button,.chips{font-size:14px}
+      .chips span{padding:5px 8px}
+      .brand{font-size:18px}
+      pre{padding:16px}
+    }
+    @media(max-width:440px){nav a:first-child{display:none}.links{font-size:14px}.cta{padding:11px 14px}}
+  </style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#00694e"/><path d="M6 9h18M6 15h7M6 21h18" stroke="#fff" stroke-width="3"/><path d="M17 15h7" stroke="#adf8bf" stroke-width="3" stroke-dasharray="2 2"/></svg>DataAutopsy</a>
+  <nav aria-label="Main"><a href="#cases">Examples</a><a href="#skill">Agent skill</a><a href="https://github.com/GabrielCristian420/DataAutopsy">GitHub ↗</a></nav>
+</header>
+<main>
+  <section class="lead">
+    <div>
+      <div class="label">dbt incremental model testing</div>
+      <h1>Two orders in.<br>One row left.</h1>
+      <p class="intro">Why did a successful dbt run lose an order? DataAutopsy replays synthetic batches on DuckDB and compares the stored table with a full refresh after every write.</p>
+      <div class="links"><a class="cta" href="#run">Run the example ↓</a><a href="demo/orders.mp4">Watch the 30s demo</a></div>
+    </div>
+    <div class="example">
+      <div class="label">Example · delete+insert</div>
+      <p>Customer 7 places order 101, then 102. Both must survive. Switch the unique key to see what the second write keeps.</p>
+      <div class="switch" role="group" aria-label="Choose the dbt unique key">
+        <button type="button" aria-pressed="true">customer_id</button>
+        <button type="button" aria-pressed="false">order_id</button>
+      </div>
+      <div class="row">Full refresh <div class="chips"><span>101</span><span>102</span></div></div>
+      <div class="row">Incremental <div class="chips"><span id="first" class="lost" aria-label="101 missing">101</span><span>102</span></div></div>
+      <div id="verdict" role="status">1 missing · The second order replaces the first. A retry leaves 101 missing.</div>
+    </div>
+  </section>
+  <section id="cases">
+    <h2>Why incremental results can drift</h2>
+    <p>A dbt unit test can verify the new rows while an incremental write removes an older row. These cases check what remains in the table.</p>
+    <div class="grid">
+      <article><h3>Missing rows</h3><p>With <code>customer_id</code> as the key, the second purchase removes the first one. Using <code>order_id</code> preserves both.</p><a href="https://github.com/GabrielCristian420/DataAutopsy/blob/main/examples/dbt/models/by_order.sql">See the corrected SQL</a></article>
+      <article><h3>Late-arriving data</h3><p>Event 11 arrives after event 12. A filter that selects only newer event times skips it. Compare that filter with arrival order.</p><a href="https://github.com/GabrielCristian420/DataAutopsy/blob/main/docs/checks.md#late-events">Test the watermark</a></article>
+      <article><h3>Duplicate appends</h3><p>An inclusive filter can select the last order again on an empty retry. Counting duplicate rows exposes the extra write.</p><a href="https://github.com/GabrielCristian420/DataAutopsy/blob/main/docs/checks.md#append-and-ctes">Try an append model</a></article>
+    </div>
+  </section>
+  <section id="run">
+    <h2>Reproduce the missing order</h2>
+    <p>With Git and <a href="https://docs.astral.sh/uv/">uv</a> installed, run the proof locally. It uses synthetic inputs and needs no warehouse credentials.</p>
+    <pre><code>git clone https://github.com/GabrielCristian420/DataAutopsy.git
+cd DataAutopsy
+uv sync --locked --python 3.13
+uv run --locked python examples/dbt/proof.py</code></pre>
+    <p>Both native unit tests should pass. The proof then checks that order 101 disappears with the customer key and survives with the order key. <a href="https://github.com/GabrielCristian420/DataAutopsy#try-it-locally">Inspect the individual reports</a>.</p>
+  </section>
+  <section id="skill">
+    <h2>Install the dbt incremental parity skill</h2>
+    <p>The <a href="https://www.skills.sh/gabrielcristian420/dataautopsy/dbt-incremental-parity">dbt-incremental-parity agent skill</a> helps an agent choose a case, run the checker and verify the evidence. Install the CLI and skill from your destination project with uv and Node.js.</p>
+    <pre><code>uv tool install --python 3.13 git+https://github.com/GabrielCristian420/DataAutopsy.git
+npx skills@1.10.1 add GabrielCristian420/DataAutopsy --skill dbt-incremental-parity -a codex --copy</code></pre>
+    <p>Use reviewed, standalone dbt-duckdb SQL with one source and an explicit <code>append</code> or <code>delete+insert</code> strategy. The runner executes SQL locally without a sandbox. <a href="https://github.com/GabrielCristian420/DataAutopsy/blob/main/docs/agent-setup.md">Read the setup guide</a>.</p>
+  </section>
+</main>
+<footer><span>DataAutopsy · Gabriel Cristian Bîcu</span><a href="https://github.com/GabrielCristian420/DataAutopsy/blob/main/LICENSE">MIT license</a></footer>
+<script>
+  const buttons = document.querySelectorAll('.switch button')
+  const first = document.getElementById('first')
+  const statusLine = document.getElementById('verdict')
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    const matched = index === 1
+    buttons.forEach(option => option.setAttribute('aria-pressed', String(option === button)))
+    first.classList.toggle('lost', !matched)
+    first.setAttribute('aria-label', matched ? '101 retained' : '101 missing')
+    statusLine.classList.toggle('good', matched)
+    statusLine.textContent = matched
+      ? 'Match · Both purchases survive. A retry keeps both rows.'
+      : '1 missing · The second order replaces the first. A retry leaves 101 missing.'
+  }))
+</script>
+</body>
+</html>

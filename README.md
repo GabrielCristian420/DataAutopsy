@@ -6,7 +6,7 @@
 
 DataAutopsy is a local CLI and agent skill for comparing a dbt incremental model with a full refresh. Replay synthetic batches on DuckDB to catch an incorrect `unique_key`, late-arriving data skipped by a timestamp filter, or a retry that changes the table.
 
-[Run it locally](#try-it-locally) · [Use the agent skill](#use-the-agent-skill) · [Write a case](docs/checks.md) · [Compatibility](#supported-scope)
+[Try the interactive example](https://gabrielcristian420.github.io/DataAutopsy/) · [Run locally](#try-it-locally) · [Agent skill](#use-the-agent-skill) · [Write a case](docs/checks.md) · [Compatibility](#supported-scope)
 
 [![Two passing unit tests. Order 101 disappears when a second order uses the same customer key. Switching to order_id retains both.](docs/demo/orders.gif)](docs/demo/orders.mp4)
 
@@ -63,7 +63,14 @@ The [dbt-incremental-parity skill](.agents/skills/dbt-incremental-parity/SKILL.m
 
 Expect a discrepancy at batch 2, a stable but incorrect retry, and a match with the order key.
 
-To use the skill in **another project**, run these commands from the DataAutopsy root. Replace the destination with an existing directory.
+To install the [skill from skills.sh](https://www.skills.sh/gabrielcristian420/dataautopsy/dbt-incremental-parity) for Codex, run these commands in the destination project. The Python CLI runs the checks. The skills CLI installs the agent instructions and report verifier.
+
+```sh
+uv tool install --python 3.13 git+https://github.com/GabrielCristian420/DataAutopsy.git
+npx skills@1.10.1 add GabrielCristian420/DataAutopsy --skill dbt-incremental-parity -a codex --copy
+```
+
+For a **local installation without Node.js**, run these commands from the DataAutopsy root instead. Replace the destination with an existing directory.
 
 ```sh
 uv tool install --python 3.13 .
