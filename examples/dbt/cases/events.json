@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "events",
+  "contract": "full_refresh_equivalence",
+  "source": {
+    "name": "fixture",
+    "table": "events",
+    "columns": [
+      {
+        "name": "event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "happened",
+        "type": "INTEGER"
+      },
+      {
+        "name": "arrival",
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "identity": [
+    "event_id"
+  ],
+  "batches": [
+    {
+      "id": "b1",
+      "rows": [
+        [
+          1,
+          10,
+          1
+        ],
+        [
+          2,
+          12,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "b2",
+      "rows": [
+        [
+          3,
+          11,
+          3
+        ],
+        [
+          4,
+          13,
+          4
+        ]
+      ]
+    }
+  ]
+}

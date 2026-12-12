@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "scope": "Projected checker results. Compare the indicated fields only. Other result fields carry runtime evidence.",
+  "tests": [
+    {
+      "case_file": "cases/orders.json",
+      "model_file": "models/by_customer.sql",
+      "configured_key": "customer_id",
+      "exit_code": 1,
+      "status": "mismatch",
+      "first_divergence": "b2",
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 1,
+          "reference_rows": 1,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 1,
+          "reference_rows": 2,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 1,
+          "reference_rows": 2,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    },
+    {
+      "case_file": "cases/orders.json",
+      "model_file": "models/by_order.sql",
+      "configured_key": "order_id",
+      "exit_code": 0,
+      "status": "match",
+      "first_divergence": null,
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 1,
+          "reference_rows": 1,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 2,
+          "reference_rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 2,
+          "reference_rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    },
+    {
+      "case_file": "cases/events.json",
+      "model_file": "models/by_event_time.sql",
+      "configured_key": "event_id",
+      "exit_code": 1,
+      "status": "mismatch",
+      "first_divergence": "b2",
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 2,
+          "reference_rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 3,
+          "reference_rows": 4,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 3,
+          "reference_rows": 4,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    },
+    {
+      "case_file": "cases/events.json",
+      "model_file": "models/by_arrival.sql",
+      "configured_key": "event_id",
+      "exit_code": 0,
+      "status": "match",
+      "first_divergence": null,
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 2,
+          "reference_rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 4,
+          "reference_rows": 4,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 4,
+          "reference_rows": 4,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    },
+    {
+      "case_file": "cases/orders_noise.json",
+      "model_file": "models/by_customer.sql",
+      "configured_key": "customer_id",
+      "exit_code": 1,
+      "status": "mismatch",
+      "first_divergence": "b2",
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 3,
+          "reference_rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 5,
+          "reference_rows": 6,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 5,
+          "reference_rows": 6,
+          "missing": 1,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    },
+    {
+      "case_file": "cases/orders_noise.json",
+      "model_file": "models/by_order.sql",
+      "configured_key": "order_id",
+      "exit_code": 0,
+      "status": "match",
+      "first_divergence": null,
+      "retry_changed": false,
+      "checkpoints": [
+        {
+          "id": "b1",
+          "actual_rows": 3,
+          "reference_rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "b2",
+          "actual_rows": 6,
+          "reference_rows": 6,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        },
+        {
+          "id": "retry",
+          "actual_rows": 6,
+          "reference_rows": 6,
+          "missing": 0,
+          "extra": 0,
+          "schema_equal": true,
+          "identity_valid": true
+        }
+      ]
+    }
+  ]
+}
