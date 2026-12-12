@@ -1,0 +1,69 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    name: Archive recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.6"
+      - name: Run the archive suite without dbt
+        run: uv run --isolated --no-project --python 3.13 --with-requirements requirements.txt python -m unittest -v
+      - name: Produce and verify the offline report
+        run: uv run --isolated --no-project --python 3.13 --with-requirements requirements.txt python showcase.py --synthetic --out sample-out
+
+  parity:
+    name: dbt parity / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.6"
+          enable-cache: true
+      - run: uv sync --locked --python 3.13
+      - run: uv run --locked dataautopsy check --help
+      - name: Verify the native unit tests and both final tables
+        run: uv run --locked python examples/dbt/proof.py
+      - name: Run contract, evidence and process tests
+        run: uv run --locked python -m unittest discover -s tests_dbt -v
+      - name: Build the wheel and verify the installed CLI outside the checkout
+        shell: bash
+        run: |
+          set -eu
+          uv build --wheel
+          uv venv --python 3.13 "$RUNNER_TEMP/consumer"
+          if [ "$RUNNER_OS" = Windows ]; then
+            py="$RUNNER_TEMP/consumer/Scripts/python.exe"
+          else
+            py="$RUNNER_TEMP/consumer/bin/python"
+          fi
+          uv pip install --python "$py" dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$py" -m dataautopsy_dbt check --model "$GITHUB_WORKSPACE/examples/dbt/models/by_order.sql" --configured-key order_id --case "$GITHUB_WORKSPACE/examples/dbt/cases/orders.json" --out wheel-check
