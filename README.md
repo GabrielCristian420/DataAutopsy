@@ -34,7 +34,7 @@ uv sync --locked --python 3.13
 uv run --locked python examples/dbt/proof.py
 ```
 
-The proof succeeds when both unit tests pass and it reproduces the lost order. To see the first failing batch, run the checker separately. **Expect exit 1** for this example. Each two-batch check starts six dbt processes and can take several minutes. Use a fresh output directory for each run.
+The proof succeeds when both unit tests pass and it reproduces the lost order. To see the first failing batch, run the checker separately. **Expect exit 1** for this example. Use a fresh output directory for each run.
 
 ```sh
 uv run --locked dataautopsy check --model examples/dbt/models/by_customer.sql --configured-key customer_id --case examples/dbt/cases/orders.json --out runs/wrong
@@ -81,6 +81,16 @@ The installer adds `.agents/skills/dbt-incremental-parity` and refuses to overwr
 | A row has the same ingestion timestamp as the previous batch | [Replay a tied watermark with a real model](docs/field-validation.md) |
 | Running the same model twice changes the result | [Check the no-input retry separately from full-refresh parity](docs/checks.md#reading-evidence) |
 
+## How fast is a check?
+
+Two batches plus a retry require six real dbt runs. DataAutopsy loads dbt once per check and runs those commands sequentially in a dedicated process. Each run gets its own artifacts. Every full refresh still starts from an empty target in a separate database.
+
+To compare wall time and confirm the same row counts with a fresh process for every run, use the [paired test](tests_dbt/test_replay.py). Startup time depends on CPU, disk and available memory. On a constrained machine a check can still take minutes.
+
+```sh
+uv run --locked python -m unittest discover -s tests_dbt -p test_replay.py -v
+```
+
 ## What gets checked
 
 1. Append each batch once. Build a separate reference database from every row received so far.
@@ -97,7 +107,9 @@ Require a fresh report alongside the exit code. Both paths can agree on the wron
 
 ## Supported scope
 
-Use **trusted standalone SQL** with one dbt source, one inline `delete+insert` key and append-only synthetic data. The runner creates a local project with Python 3.13, dbt Core 1.10.15, dbt-duckdb 1.10.1 and DuckDB 1.4.4. It does **not** sandbox SQL. Keep untrusted code, real records and warehouse credentials out of the check.
+Use **trusted standalone SQL** with one dbt source and append-only synthetic inputs. The checker accepts simple SELECTs and nonrecursive CTE chains with explicit `delete+insert` or `append` configuration. [Try a keyless append model](docs/checks.md#append-and-ctes).
+
+The runner creates a local project with Python 3.13, dbt Core 1.10.15, dbt-duckdb 1.10.1 and DuckDB 1.4.4. It does **not** sandbox SQL. Keep untrusted code, real records and warehouse credentials out of the check.
 
 We [replayed two public SQL files unchanged](docs/field-validation.md) with synthetic data. A tied ingestion value left one row missing. Two other projects required unsupported dependencies and stopped before execution.
 

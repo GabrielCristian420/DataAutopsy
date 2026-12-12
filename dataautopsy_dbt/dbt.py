@@ -15,6 +15,7 @@ import signal
 import subprocess
 import sys
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -81,7 +82,9 @@ def _sql_without_comments_or_strings(sql: str) -> str:
     return re.sub(r"/\*.*?\*/|--[^\n]*|'(?:''|[^'])*'", " ", sql, flags=re.S)
 
 
-def _operation(log: str, node: str, model: str, mode: str) -> bool:
+def _operation(log: str, node: str, model: str, mode: str, strategy: str = "delete+insert") -> bool:
+    if strategy not in ("delete+insert", "append"):
+        return False
     events = _events(log)
     target = r'"lab"\s*\.\s*"main"\s*\.\s*"' + re.escape(model) + r'"'
     commit = next(
@@ -94,6 +97,18 @@ def _operation(log: str, node: str, model: str, mode: str) -> bool:
     )
     if commit is None:
         return False
+    if mode == "incremental" and strategy == "append":
+        for i, event in enumerate(events[:commit]):
+            if (
+                event.startswith("On " + node + ": ")
+                and '/* {"app": "dbt"' in event
+                and i + 1 < commit
+                and events[i + 1].startswith("SQL status: OK")
+                and re.search(
+                    r"\bdelete\s+from\s+" + target, _sql_without_comments_or_strings(event), re.I
+                )
+            ):
+                return False
     for i, event in enumerate(events[:commit]):
         # Adapter SQL must be the statement submitted by this node and followed by
         # dbt's successful SQL status, not merely a compiled SQL or comment.
@@ -114,7 +129,10 @@ def _operation(log: str, node: str, model: str, mode: str) -> bool:
                 sql,
                 re.I | re.S,
             )
-            if delete and insert and delete.start() < insert.start():
+            if insert and (
+                (strategy == "append" and not delete)
+                or (strategy == "delete+insert" and delete and delete.start() < insert.start())
+            ):
                 return True
         elif re.search(r"\bcreate\s+(?:or\s+replace\s+)?table\s+" + target + r"\s+as\b", sql, re.I):
             return True
@@ -130,6 +148,7 @@ def _validate(
     source_name: str,
     table: str,
     mode: str,
+    strategy: str = "delete+insert",
 ) -> str:
     try:
 
@@ -151,9 +170,11 @@ def _validate(
         relation = f'"lab"."main"."{model}"'
         require(node["relation_name"] == relation)
         config = node["config"]
+        require(strategy in ("delete+insert", "append"))
+        expected_key = None if strategy == "append" and key == "none" else key
         require(
             (config["materialized"], config["incremental_strategy"], config["unique_key"])
-            == ("incremental", "delete+insert", key)
+            == ("incremental", strategy, expected_key)
         )
         require(
             config.get("full_refresh") is None
@@ -176,12 +197,93 @@ def _validate(
             args["which"] == "run"
             and bool(args.get("full_refresh", False)) == (mode == "full_refresh")
         )
-        require(_operation(log, node_id, model, mode))
+        require(_operation(log, node_id, model, mode, strategy))
         return invocation
     except (KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
         raise DbtError(
             "evidence_missing", "The dbt execution evidence is incomplete or inconsistent."
         ) from exc
+
+
+def _terminate(process):
+    if process.poll() is None:
+        if os.name == "nt":
+            subprocess.run(
+                [
+                    os.path.join(
+                        os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", "taskkill.exe"
+                    ),
+                    "/PID",
+                    str(process.pid),
+                    "/T",
+                    "/F",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if process.poll() is None:
+                process.kill()
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    process.wait()
+
+
+class Worker:
+    """Keep imports warm, with a bounded wait for each independent dbt invocation."""
+
+    def __init__(self):
+        self.process = None
+        self.reader = ThreadPoolExecutor(max_workers=1)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+        self.reader.shutdown()
+
+    def close(self):
+        process, self.process = self.process, None
+        if process is not None:
+            try:
+                process.stdin.close()
+                process.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                _terminate(process)
+            finally:
+                process.stdout.close()
+
+    def invoke(self, root, env, args, timeout):
+        if self.process is None:
+            self.process = subprocess.Popen(
+                [sys.executable, "-I", "-X", "utf8", str(Path(__file__).with_name("_worker.py"))],
+                cwd=root,
+                env=env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                start_new_session=(os.name != "nt"),
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+            )
+        process = self.process
+        request = json.dumps([str(root), args, env["HOME"], env["TEMP"]]).encode("ascii")
+        try:
+            process.stdin.write(request + b"\n")
+            process.stdin.flush()
+            if self.reader.submit(process.stdout.readline).result(timeout=timeout) == b"ok\n":
+                return
+        except TimeoutError as exc:
+            _terminate(process)
+            self.close()
+            raise DbtError("timeout", "dbt execution timed out.") from exc
+        except OSError:
+            pass
+        self.close()
+        raise DbtError("dbt_failed", "dbt execution failed.")
 
 
 def execute(
@@ -192,6 +294,8 @@ def execute(
     table: str,
     mode: str,
     timeout_s: int,
+    strategy: str = "delete+insert",
+    worker: Worker | None = None,
 ) -> dict:
     for value in (model, configured_key, source_name, table):
         _identifier(value)
@@ -227,10 +331,7 @@ def execute(
             "PYTHONIOENCODING": "utf-8",
         }
     )
-    cmd = [
-        sys.executable,
-        "-c",
-        "from dbt.cli.main import cli; cli()",
+    args = [
         "--quiet",
         "run",
         "--profiles-dir",
@@ -245,41 +346,26 @@ def execute(
         model,
     ]
     if mode == "full_refresh":
-        cmd.append("--full-refresh")
+        args.append("--full-refresh")
     try:
-        process = subprocess.Popen(
-            cmd,
-            cwd=root,
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=(os.name != "nt"),
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
-        )
-        try:
-            code = process.wait(timeout=timeout_s)
-        except subprocess.TimeoutExpired as exc:
-            if os.name == "nt":
-                subprocess.run(
-                    [
-                        os.path.join(
-                            os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", "taskkill.exe"
-                        ),
-                        "/PID",
-                        str(process.pid),
-                        "/T",
-                        "/F",
-                    ],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
-            raise DbtError("timeout", "dbt execution timed out.") from exc
-        if code:
-            raise DbtError("dbt_failed", "dbt execution failed.")
+        if worker is not None:
+            worker.invoke(root, env, args, timeout_s)
+        else:
+            process = subprocess.Popen(
+                [sys.executable, "-c", "from dbt.cli.main import cli; cli()", *args],
+                cwd=root,
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=(os.name != "nt"),
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+            )
+            try:
+                if process.wait(timeout=timeout_s):
+                    raise DbtError("dbt_failed", "dbt execution failed.")
+            except subprocess.TimeoutExpired as exc:
+                _terminate(process)
+                raise DbtError("timeout", "dbt execution timed out.") from exc
         files = {
             "manifest": target / "manifest.json",
             "results": target / "run_results.json",
@@ -296,6 +382,7 @@ def execute(
             source_name,
             table,
             mode,
+            strategy,
         )
         import duckdb
 
@@ -314,6 +401,7 @@ def execute(
             "node_id": f"model.parity_check.{model}",
             "mode": mode,
             "operation_verified": True,
+            "strategy": strategy,
             "artifact_sha256": {
                 name: hashlib.sha256(data).hexdigest() for name, data in raw.items()
             },

@@ -46,7 +46,7 @@ class MinimizeTests(unittest.TestCase):
             )
 
     @staticmethod
-    def passing(base, model, case, result, timeout, observed, progress=None):
+    def passing(base, model, case, result, timeout, observed, progress=None, worker=None):
         rows = [row for batch in case.batches for row in batch.rows]
         present = (101, 7, 1) in rows and (102, 7, 4) in rows
         result.update(reason="row_diff", first_divergence="b2", retry_changed=False)

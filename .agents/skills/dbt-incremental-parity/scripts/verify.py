@@ -29,8 +29,13 @@ def verify(report, model, case, code):
     require(code in (0, 1) and count(report["exit_code"]) == code)
     sql = model.read_bytes()
     require(report["model_sha256"] == hashlib.sha256(sql).hexdigest())
+    strategy = report.get("strategy", "delete+insert")
+    require(strategy in ("delete+insert", "append"))
+    configured_strategy = re.search(rb"""\bincremental_strategy\s*=\s*['"]([^'"]+)['"]""", sql)
+    require(configured_strategy and configured_strategy[1] == strategy.encode("ascii"))
     key = re.search(rb"""\bunique_key\s*=\s*['"]([a-z][a-z0-9_]*)['"]""", sql)
-    require(key and report["configured_key"] == key[1].decode("ascii"))
+    require(report["configured_key"] == (key[1].decode("ascii") if key else "none"))
+    require(key or strategy == "append")
     require(report["case_sha256"] == hashlib.sha256(case).hexdigest())
     require(report["model"] == model.stem and report["case_id"] == data["id"])
     require(report["identity"] == data["identity"])
@@ -48,6 +53,14 @@ def verify(report, model, case, code):
             ("reference", "full_refresh"),
         ):
             run = point[side]
+            require(
+                (
+                    run.get("strategy")
+                    if "strategy" in report
+                    else run.get("strategy", "delete+insert")
+                )
+                == strategy
+            )
             require(run["operation_verified"] is True and run["source_verified"] is True)
             require(run["mode"] == mode and count(run["source_rows"]) == rows)
             require(run["node_id"] == "model.parity_check." + model.stem)

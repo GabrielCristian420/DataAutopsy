@@ -216,6 +216,14 @@ class _SQL:
             )
             pos = m.end()
         self.i = 0
+        self.relations = {"__da_source", "__da_this"}
+
+    def identifier(self):
+        token = self.peek()
+        if not _identifier(token) or token in _RESERVED:
+            _unsupported()
+        self.i += 1
+        return token
 
     def peek(self):
         return self.tokens[self.i] if self.i < len(self.tokens) else None
@@ -277,13 +285,17 @@ class _SQL:
             and token not in _RESERVED
         ):
             self.i += 1
+            qualified = self.take(".")
+            if qualified:
+                if not self.take("*"):
+                    self.identifier()
             if self.take("->>"):
                 # Only a single literal field on a column, never a dynamic path.
                 if not re.fullmatch(r"'[A-Za-z_][A-Za-z0-9_]*'", self.peek() or ""):
                     _unsupported()
                 self.i += 1
             elif self.take("("):
-                if token not in _FUNCTIONS:
+                if qualified or token not in _FUNCTIONS:
                     _unsupported()
                 if not self.take(")"):
                     self.expression()
@@ -299,26 +311,39 @@ class _SQL:
         while True:
             self.expression()
             if self.take("as"):
-                alias = self.peek()
-                if not _identifier(alias) or alias in _RESERVED:
-                    _unsupported()
-                self.i += 1
+                self.identifier()
             if not self.take(","):
                 break
         self.require("from")
-        if self.peek() not in ("__da_source", "__da_this"):
+        if self.peek() not in self.relations:
             _unsupported()
         self.i += 1
+        if self.take("as"):
+            self.identifier()
+        elif _identifier(self.peek()) and self.peek() not in _RESERVED:
+            self.identifier()
         if self.take("where"):
             self.expression()
 
     def validate(self):
+        if self.take("with"):
+            while True:
+                name = self.identifier()
+                if name in self.relations:
+                    _unsupported()
+                self.require("as")
+                self.require("(")
+                self.select()
+                self.require(")")
+                self.relations.add(name)
+                if not self.take(","):
+                    break
         self.select()
         if self.peek() is not None:
             _unsupported()
 
 
-def validate_scope(model_bytes: bytes, configured_key: str, case: Case) -> None:
+def validate_scope(model_bytes: bytes, configured_key: str, case: Case) -> str:
     try:
         if not isinstance(model_bytes, bytes) or not _identifier(configured_key):
             _unsupported()
@@ -329,16 +354,16 @@ def validate_scope(model_bytes: bytes, configured_key: str, case: Case) -> None:
         if len(configs) != 1 or text[: configs[0].start()].strip():
             _unsupported()
         config = {}
-        for item in configs[0].group(1).split(","):
+        for item in configs[0].group(1).rstrip().removesuffix(",").split(","):
             match = _CONFIG_ITEM.fullmatch(item)
             if not match or match[1] in config:
                 _unsupported()
             config[match[1]] = match[3]
-        if config != {
-            "materialized": "incremental",
-            "incremental_strategy": "delete+insert",
-            "unique_key": configured_key,
-        }:
+        strategy = config.get("incremental_strategy")
+        expected = {"materialized": "incremental", "incremental_strategy": strategy}
+        if strategy != "append" or configured_key != "none":
+            expected["unique_key"] = configured_key
+        if strategy not in ("delete+insert", "append") or config != expected:
             _unsupported()
         text = text[configs[0].end() :]
         sources = list(_SOURCE.finditer(text))
@@ -365,6 +390,7 @@ def validate_scope(model_bytes: bytes, configured_key: str, case: Case) -> None:
             if "{{" in variant or "{%" in variant:
                 _unsupported()
             _SQL(variant).validate()
+        return strategy
     except ContractError:
         raise
     except (UnicodeError, ValueError, TypeError, RecursionError, AttributeError):

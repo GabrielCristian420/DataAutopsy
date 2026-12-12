@@ -19,11 +19,21 @@ Identifiers begin with a lowercase ASCII letter, followed by lowercase letters, 
 
 ## Model v1
 
-See [by_order.sql](../examples/dbt/models/by_order.sql). Use an inline literal configuration with `materialized='incremental'`, `incremental_strategy='delete+insert'` and one `unique_key`. The CLI's `--configured-key` must match the file and cannot change it. Select from a single declared source. Simple projections and a conditional incremental filter with `this` are supported. Output types are restricted to the same four types as the inputs.
+See [by_order.sql](../examples/dbt/models/by_order.sql). Use an inline literal configuration with `materialized='incremental'`. Specify `incremental_strategy='delete+insert'` with one `unique_key`, or use `append` as shown below. The CLI's `--configured-key` must match the file and cannot change it. Select from a single declared source. Simple projections and a conditional incremental filter with `this` are supported. Output types are restricted to the same four types as the inputs.
 
 Models that depend on joins, project macros, hooks, external files, inherited configuration, `ref()` or arbitrary Jinja need another testing approach. The checker copies the SQL unchanged into a new local project, so verify that the standalone configuration describes the behavior you want to test. The scope validator deliberately accepts a narrow SQL grammar. Only use reviewed code.
 
 For JSON text in a VARCHAR column, `payload->>'name' as name` extracts one literal field. Dynamic paths and nested selectors are outside the supported grammar. See [the field examples](field-validation.md).
+
+## Append and CTEs
+
+[append_orders.sql](../examples/dbt/models/append_orders.sql) chains two nonrecursive CTEs, filters on arrival and omits the key. Use `--configured-key none` for this case. Each CTE can select from the source or a previously defined CTE. Recursive references, joins and additional source calls are unsupported.
+
+```sh
+uv run --locked dataautopsy check --model examples/dbt/models/append_orders.sql --configured-key none --case examples/dbt/cases/orders.json --out runs/append
+```
+
+Expect 1, 2 and 2 rows. If an append model declares a key, pass its actual name. The name `none` is reserved for keyless append. Append does not deduplicate on that key. The [duplicate regression](../tests_dbt/test_replay.py) changes `>` to `>=` and uses `identity: []` to count repeated rows. With that filter the retry appends another copy of the latest order.
 
 ## Late events
 
@@ -60,6 +70,8 @@ For this example the expected result is a missing order at `b2`, then a passing 
 ## Reading evidence
 
 For n batches the checker runs dbt 2 × (n + 1) times. Each checkpoint captures two invocation IDs. The first call creates the table, later calls update it, and every comparison uses a fresh full refresh. At the final checkpoint the incremental source remains unchanged. The checker also compares the previous incremental result with the retry.
+
+One worker loads dbt for the check and its optional reduction trials. It releases DuckDB connections after each invocation. The parent verifies the source, target, manifest, run results and adapter log independently. Use `--fresh-process` to start a new interpreter for every invocation when investigating state or timing differences. Both modes use the same per-invocation timeout and disable partial parsing.
 
 - `first_divergence` is the first checkpoint with a difference. `retry_changed=false` can coexist with a mismatch.
 - `missing` counts occurrences present only in the reference. `extra` counts the opposite direction. A changed value can contribute to both counts. If ordered schemas differ the row differences are null.

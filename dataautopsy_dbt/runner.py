@@ -5,6 +5,7 @@ import json
 import platform
 import re
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import replace
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -37,7 +38,8 @@ def _database(root):
 def _append(root, case, rows, *, first):
     # Identifiers and types have passed the v1 grammar. Values are always bound.
     columns = ", ".join(f'"{c.name}" {c.type}' for c in case.columns)
-    parameters = ", ".join("?" for _ in case.columns)
+    # Bind one typed list per column. A single statement handles the entire batch.
+    parameters = ", ".join(f"unnest(?::{c.type}[])" for c in case.columns)
     path = _database(root)
     if first == path.exists():
         raise CheckError("evidence_missing")
@@ -45,7 +47,10 @@ def _append(root, case, rows, *, first):
         con.execute("BEGIN")
         if first:
             con.execute(f'CREATE TABLE main."{case.table}" ({columns})')
-        con.executemany(f'INSERT INTO main."{case.table}" VALUES ({parameters})', rows)
+        con.execute(
+            f'INSERT INTO main."{case.table}" SELECT {parameters}',
+            [list(values) for values in zip(*rows, strict=True)],
+        )
         con.execute("COMMIT")
 
 
@@ -64,19 +69,28 @@ def _inspect(root, case, expected, model, *, require_target):
             return snapshot(con, model)
 
 
-def _run_side(root, case, expected, result, mode, previous, timeout, seen):
+def _run_side(root, case, expected, result, mode, previous, timeout, seen, worker):
     model = result["model"]
     before = _inspect(root, case, expected, model, require_target=previous is not None)
     if previous is not None and not _same(previous, before):
         raise CheckError("evidence_missing")
     evidence = dbt.execute(
-        root, model, result["configured_key"], case.source_name, case.table, mode, timeout
+        root,
+        model,
+        result["configured_key"],
+        case.source_name,
+        case.table,
+        mode,
+        timeout,
+        strategy=result["strategy"],
+        worker=worker,
     )
     invocation = evidence.get("invocation_id")
     if (
         not invocation
         or invocation in seen
         or evidence.get("mode") != mode
+        or evidence.get("strategy") != result["strategy"]
         or evidence.get("operation_verified") is not True
     ):
         raise CheckError("evidence_missing")
@@ -86,7 +100,9 @@ def _run_side(root, case, expected, result, mode, previous, timeout, seen):
     return after, evidence
 
 
-def _checkpoints(base, sql, case: Case, result, timeout, observations=None, progress=None):
+def _checkpoints(
+    base, sql, case: Case, result, timeout, observations=None, progress=None, worker=None
+):
     inc = base / "inc"
     dbt.prepare(inc, sql, case.source_name, case.table)
     prefix = []
@@ -108,10 +124,18 @@ def _checkpoints(base, sql, case: Case, result, timeout, observations=None, prog
             raise CheckError("evidence_missing")
 
         actual, live_run = _run_side(
-            inc, case, expected, result, "incremental" if pos else "seed", previous, timeout, seen
+            inc,
+            case,
+            expected,
+            result,
+            "incremental" if pos else "seed",
+            previous,
+            timeout,
+            seen,
+            worker,
         )
         reference, clean_run = _run_side(
-            ref, case, expected, result, "full_refresh", None, timeout, seen
+            ref, case, expected, result, "full_refresh", None, timeout, seen, worker
         )
         diff = compare(reference, actual, case.identity)
         if observations is not None and diff["schema_equal"]:
@@ -183,7 +207,7 @@ def _validated_inputs(model, case_file, key, result, base):
         model_sha256=hashlib.sha256(raw).hexdigest(),
         case_sha256=hashlib.sha256(case_copy.read_bytes()).hexdigest(),
     )
-    validate_scope(raw, key, case)
+    result["strategy"] = validate_scope(raw, key, case)
     return frozen, case
 
 
@@ -202,7 +226,9 @@ def _case_json(case):
     }
 
 
-def _reduce(base, frozen, case, result, timeout, original, max_attempts, progress=None):
+def _reduce(
+    base, frozen, case, result, timeout, original, max_attempts, progress=None, worker=None
+):
     """Search deterministically; publish only a freshly verified, strictly smaller case."""
     metadata = {
         "status": "inapplicable",
@@ -229,6 +255,7 @@ def _reduce(base, frozen, case, result, timeout, original, max_attempts, progres
         trial = dict(
             model=result["model"],
             configured_key=result["configured_key"],
+            strategy=result.get("strategy", "delete+insert"),
             checkpoints=[],
             failed_at=None,
             first_divergence=None,
@@ -249,7 +276,7 @@ def _reduce(base, frozen, case, result, timeout, original, max_attempts, progres
                 timeout,
                 observed,
             )
-            _checkpoints(*arguments, progress=progress)
+            _checkpoints(*arguments, progress=progress, worker=worker)
         except (ContractError, CompareError, dbt.DbtError, CheckError, OSError, duckdb.Error):
             return False
         return (
@@ -331,6 +358,7 @@ def _check(
     minimize: bool,
     max_attempts: int,
     progress=None,
+    fresh_process=False,
 ):
     versions = {"python": platform.python_version()}
     minimized = None
@@ -357,11 +385,14 @@ def _check(
             versions[name] = version(name)
         if any(versions[name] != required for name, required in SUPPORTED.items()):
             raise CheckError("dependency")
-        with TemporaryDirectory(prefix="dataautopsy-") as tmp:
+        with (
+            TemporaryDirectory(prefix="dataautopsy-") as tmp,
+            nullcontext() if fresh_process else dbt.Worker() as worker,
+        ):
             base = Path(tmp)
             frozen, case = _validated_inputs(model, case_file, key, result, base)
             observations = {} if minimize else None
-            _checkpoints(base, frozen, case, result, timeout, observations, progress)
+            _checkpoints(base, frozen, case, result, timeout, observations, progress, worker)
             result["failed_at"] = None
             if result["first_divergence"] is not None:
                 result.update(status="mismatch", exit_code=1)
@@ -370,7 +401,15 @@ def _check(
             if minimize:
                 try:
                     result["minimization"], minimized = _reduce(
-                        base, frozen, case, result, timeout, observations, max_attempts, progress
+                        base,
+                        frozen,
+                        case,
+                        result,
+                        timeout,
+                        observations,
+                        max_attempts,
+                        progress,
+                        worker,
                     )
                 except Exception:
                     # Reduction is optional; never replace the completed check result.
@@ -398,11 +437,19 @@ def _check(
     return result, minimized
 
 
-def check(model: Path, case_file: Path, key: str, timeout: int, progress=None) -> dict:
-    return _check(model, case_file, key, timeout, False, 0, progress)[0]
+def check(
+    model: Path, case_file: Path, key: str, timeout: int, progress=None, fresh_process=False
+) -> dict:
+    return _check(model, case_file, key, timeout, False, 0, progress, fresh_process)[0]
 
 
 def check_minimized(
-    model: Path, case_file: Path, key: str, timeout: int, max_attempts: int, progress=None
+    model: Path,
+    case_file: Path,
+    key: str,
+    timeout: int,
+    max_attempts: int,
+    progress=None,
+    fresh_process=False,
 ):
-    return _check(model, case_file, key, timeout, True, max_attempts, progress)
+    return _check(model, case_file, key, timeout, True, max_attempts, progress, fresh_process)

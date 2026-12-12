@@ -63,13 +63,16 @@ def compare(reference: Snapshot, actual: Snapshot, identity: tuple[str, ...]) ->
     columns = reference.columns
     projection = ", ".join(_quote(name) for name, _ in columns)
     definitions = ", ".join(f"{_quote(name)} {kind}" for name, kind in columns)
-    placeholders = ", ".join("?" for _ in columns)
+    placeholders = ", ".join(f"unnest(?::{kind}[])" for _, kind in columns)
     try:
         with duckdb.connect(":memory:", config={"threads": "1"}) as db:
             for name, snap in (("ref", reference), ("act", actual)):
                 db.execute(f"CREATE TABLE {name} ({definitions})")
                 if snap.rows:
-                    db.executemany(f"INSERT INTO {name} VALUES ({placeholders})", snap.rows)
+                    db.execute(
+                        f"INSERT INTO {name} SELECT {placeholders}",
+                        [list(values) for values in zip(*snap.rows, strict=True)],
+                    )
             for key, left, right in (("missing", "ref", "act"), ("extra", "act", "ref")):
                 result[key] = db.execute(
                     f"SELECT count(*) FROM (SELECT {projection} FROM {left} "

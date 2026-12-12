@@ -82,11 +82,61 @@ class ContractTests(unittest.TestCase):
             self.invalid()
 
     def test_supported_select(self):
-        validate_scope(
-            b"{{ config(materialized='incremental', incremental_strategy='delete+insert', unique_key='order_id') }} select order_id, customer_id + 1 as value from {{ source('fixture', 'sales') }} where arrival > 0",
-            "order_id",
-            self.case,
+        self.assertEqual(
+            validate_scope(
+                b"{{ config(materialized='incremental', incremental_strategy='delete+insert', unique_key='order_id') }} select order_id, customer_id + 1 as value from {{ source('fixture', 'sales') }} where arrival > 0",
+                "order_id",
+                self.case,
+            ),
+            "delete+insert",
         )
+
+    def test_cte_chain_and_incremental_filter(self):
+        model = """{{ config(materialized='incremental', incremental_strategy='append', unique_key='order_id') }}
+        with source_rows as (
+            select order_id, customer_id, arrival from {{ source('fixture', 'sales') }}
+        ), filtered as (
+            select s.order_id, s.customer_id, s.arrival from source_rows as s
+            where s.customer_id > 0
+            {% if is_incremental() %}
+            and s.arrival > (select max(arrival) from {{ this }})
+            {% endif %}
+        )
+        select f.order_id, f.customer_id, f.arrival from filtered f
+        """
+        self.assertEqual(validate_scope(model.encode(), "order_id", self.case), "append")
+        for bad in (
+            model.replace("from source_rows as s", "from external as s"),
+            model.replace("from source_rows as s", "from filtered as s"),
+            model.replace("with source_rows as", "with recursive source_rows as"),
+            model.replace("filtered as (", "source_rows as ("),
+            model.replace(
+                "from filtered f", "from filtered f join external e on f.order_id = e.order_id"
+            ),
+            model.replace("s.customer_id > 0", "read_csv('SECRET') > 0"),
+            model.replace("s.customer_id > 0", "max.read_csv('SECRET') > 0"),
+        ):
+            with self.subTest(bad=bad):
+                self.unsupported(bad)
+
+    def test_append_config_requires_explicit_consistent_key(self):
+        query = " select order_id from {{ source('fixture', 'sales') }}"
+        keyed = (
+            "{{ config(materialized='incremental', incremental_strategy='append', unique_key='order_id') }}"
+            + query
+        )
+        keyless = "{{ config(materialized='incremental', incremental_strategy='append') }}" + query
+        self.assertEqual(validate_scope(keyed.encode(), "order_id", self.case), "append")
+        self.assertEqual(validate_scope(keyless.encode(), "none", self.case), "append")
+        trailing = keyless.replace("'append')", "'append', )")
+        self.assertEqual(validate_scope(trailing.encode(), "none", self.case), "append")
+        literal = keyed.replace("'append'", "'delete+insert'").replace("'order_id'", "'none'")
+        self.assertEqual(validate_scope(literal.encode(), "none", self.case), "delete+insert")
+        self.unsupported(keyed, "none")
+        self.unsupported(keyless, "order_id")
+        self.unsupported(keyless.replace("'append'", "'delete+insert'"), "none")
+        self.unsupported(keyed.replace("'order_id'", "'none'"), "none")
+        self.unsupported(keyed.replace(", incremental_strategy='append'", ""), "order_id")
 
     def test_ingestion_metadata_and_literal_json_fields(self):
         self.data["source"]["columns"][2]["name"] = "_ingested_at"

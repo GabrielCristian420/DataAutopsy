@@ -42,7 +42,9 @@ def main(argv=None):
         "--model", type=Path, required=True, help="Local SQL file with inline config"
     )
     check.add_argument(
-        "--configured-key", required=True, help="Expected dbt unique_key, never an override"
+        "--configured-key",
+        required=True,
+        help="Expected dbt unique_key. Use none for keyless append.",
     )
     check.add_argument("--case", type=Path, required=True, help="Version 1 synthetic batch JSON")
     check.add_argument(
@@ -50,6 +52,11 @@ def main(argv=None):
     )
     check.add_argument(
         "--timeout-s", type=_timeout, default=180, help="Per dbt process, default 180"
+    )
+    check.add_argument(
+        "--fresh-process",
+        action="store_true",
+        help="Start a new Python interpreter for each dbt run",
     )
     check.add_argument(
         "--minimize", action="store_true", help="Try to reduce a failing synthetic case"
@@ -104,10 +111,16 @@ def main(argv=None):
                 args.timeout_s,
                 args.max_attempts,
                 progress=progress,
+                fresh_process=args.fresh_process,
             )
         else:
             result = run_check(
-                args.model, args.case, args.configured_key, args.timeout_s, progress=progress
+                args.model,
+                args.case,
+                args.configured_key,
+                args.timeout_s,
+                progress=progress,
+                fresh_process=args.fresh_process,
             )
     except ImportError:
         print("inconclusive / dependency  Install the pinned environment.", file=sys.stderr)
