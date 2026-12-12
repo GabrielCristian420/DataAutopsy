@@ -9,7 +9,7 @@ uv sync --locked --python 3.13
 uv run --locked python -m unittest discover -s tests_dbt -v
 uv run --locked python -m unittest -v
 uv run --locked python examples/dbt/proof.py
-uv build --wheel
+uv build
 ```
 
 The first suite includes real dbt subprocesses. The second covers the original archive workflow. Use `uv run --locked python -m unittest discover -s tests_dbt -p test_compare.py` for a focused comparator run. The native proof exits successfully when it reproduces the deliberate loss and verifies the control.
@@ -20,4 +20,5 @@ The first suite includes real dbt subprocesses. The second covers the original a
 - Check both the exit code and fresh report. A failed process alone cannot establish a discrepancy.
 - Run the relevant tests and list failures, platform skips and untested behavior in the pull request.
 - When changing adapter support, verify a real seed, incremental write and full refresh. Retain the check that unrelated or stale log evidence is rejected.
-- When changing the skill, exercise the [behavior checklist](docs/skill.md#behavior-to-check). Keep the CLI usable without an agent.
+- When changing the skill, exercise the [behavior checklist](docs/agent-setup.md#behavior-to-check). Keep the CLI usable without an agent.
+- Run `uv run --locked python -m unittest tests_dbt.test_install -v` for installer changes. Test the wheel outside the checkout using the [standalone trial](docs/agent-setup.md#in-another-checkout) with the wheel path in place of the source directory.

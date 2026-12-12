@@ -71,12 +71,35 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             load_case(self.path.parent / "missing")
 
+    def test_varchar_requires_unicode_scalar_values(self):
+        self.data["source"]["columns"][1]["type"] = "VARCHAR"
+        for batch in self.data["batches"]:
+            batch["rows"][0][1] = "Sibiu \U0001f4e6"
+        self.write()
+        self.assertEqual(load_case(self.path).batches[0].rows[0][1], "Sibiu \U0001f4e6")
+        for invalid in ("\ud800", "\udfff"):
+            self.data["batches"][0]["rows"][0][1] = invalid
+            self.invalid()
+
     def test_supported_select(self):
         validate_scope(
             b"{{ config(materialized='incremental', incremental_strategy='delete+insert', unique_key='order_id') }} select order_id, customer_id + 1 as value from {{ source('fixture', 'sales') }} where arrival > 0",
             "order_id",
             self.case,
         )
+
+    def test_ingestion_metadata_and_literal_json_fields(self):
+        self.data["source"]["columns"][2]["name"] = "_ingested_at"
+        self.write()
+        case = load_case(self.path)
+        model = (EXAMPLES / "models/by_order.sql").read_text().replace("arrival", "_ingested_at")
+        query = model.replace("customer_id", "payload->>'name' as customer_name")
+        validate_scope(query.encode(), "order_id", case)
+        for expr in ("payload->>name", "payload->>'$.items[*]'", "payload->>read_csv('x')"):
+            with self.assertRaises(ContractError):
+                validate_scope(query.replace("payload->>'name'", expr).encode(), "order_id", case)
+        self.data["source"]["columns"][2]["name"] = "__da_source"
+        self.invalid()
 
     def test_reject_unsafe_and_unsupported_sql(self):
         model = (EXAMPLES / "models/by_order.sql").read_text()

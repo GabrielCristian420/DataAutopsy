@@ -29,6 +29,16 @@ def summary(result):
     )
     if result["failed_at"]:
         rows.append(f"Stopped at `{result['failed_at']}`.")
+    if "minimization" in result:
+        reduction = result["minimization"]
+        rows.extend(["", f"Minimization · `{reduction['status']}`"])
+        if reduction["attempts"] is not None:
+            rows.append(f"Evaluations · {reduction['attempts']} of {reduction['max_attempts']}")
+        if reduction["status"] == "verified":
+            rows.append(
+                f"Reduced {reduction['original_rows']} rows to {reduction['final_rows']}. "
+                "Replay the synthetic input in `minimized-case.json`."
+            )
     rows.extend(
         [
             "",
@@ -40,13 +50,16 @@ def summary(result):
     return "\n".join(rows)
 
 
-def publish(out, result):
+def publish(out, result, minimized_case=None):
     # Exclusive reservation. result.json is the completion marker, written last.
     out.mkdir(parents=True, exist_ok=False)
-    for name, body in (
-        ("summary.md", summary(result)),
-        ("result.json", json.dumps(result, indent=2) + "\n"),
-    ):
+    files = [("summary.md", summary(result))]
+    if minimized_case is not None:
+        files.append(
+            ("minimized-case.json", json.dumps(minimized_case, separators=(",", ":")) + "\n")
+        )
+    files.append(("result.json", json.dumps(result, indent=2) + "\n"))
+    for name, body in files:
         partial = out / (name + ".tmp")
-        partial.write_text(body, encoding="utf-8")
+        partial.write_text(body, encoding="utf-8", newline="\n")
         partial.replace(out / name)

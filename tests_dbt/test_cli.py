@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -12,12 +13,14 @@ from dataautopsy_dbt import report
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples" / "dbt"
+SKILL = ROOT / ".agents" / "skills" / "dbt-incremental-parity"
+verify = runpy.run_path(str(SKILL / "scripts" / "verify.py"))["verify"]
 EXPECTED = json.loads(Path(__file__).with_name("expected.json").read_text(encoding="utf-8"))[
     "tests"
 ]
 
 
-def run_case(out, model, key, case):
+def run_case(out, model, key, case, *options):
     return subprocess.run(
         [
             sys.executable,
@@ -32,6 +35,7 @@ def run_case(out, model, key, case):
             str(case),
             "--out",
             str(out),
+            *options,
         ],
         text=True,
         capture_output=True,
@@ -63,6 +67,15 @@ class CliTests(unittest.TestCase):
         result = json.loads((self.out / "result.json").read_bytes())
         self.assertEqual(result["status"], "inconclusive")
         self.assertEqual(result["checkpoints"], [])
+
+    def test_inconclusive_is_never_reduced(self):
+        proc = run_case(self.out, self.model, "order_id", self.case, "--minimize")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("minimization / inapplicable", proc.stdout)
+        self.assertFalse((self.out / "minimized-case.json").exists())
+        self.assertEqual(
+            json.loads((self.out / "result.json").read_bytes())["minimization"]["attempts"], 0
+        )
 
     def test_bad_key_is_not_an_override(self):
         proc = run_case(self.out, self.model, "order_id", self.case)
@@ -97,10 +110,25 @@ class RealModelTests(unittest.TestCase):
             ):
                 model, case = EXAMPLES / test["model_file"], EXAMPLES / test["case_file"]
                 out = Path(tmp) / "report"
-                proc = run_case(out, model, test["configured_key"], case)
+                reduce = case.name == "orders_noise.json" and model.name == "by_customer.sql"
+                options = ("--minimize", "--max-attempts", "2") if reduce else ()
+                proc = run_case(out, model, test["configured_key"], case, *options)
                 self.assertEqual(proc.returncode, test["exit_code"], proc.stdout + proc.stderr)
-                self.assertEqual({p.name for p in out.iterdir()}, {"result.json", "summary.md"})
                 result = json.loads((out / "result.json").read_bytes())
+                files = {"result.json", "summary.md"}
+                if reduce:
+                    self.assertIn("6 -> 2 rows", proc.stdout)
+                    files.add("minimized-case.json")
+                    meta = result["minimization"]
+                    self.assertEqual((meta["status"], meta["attempts"]), ("verified", 2))
+                    self.assertEqual((meta["original_rows"], meta["final_rows"]), (6, 2))
+                    fixture = json.loads((out / "minimized-case.json").read_bytes())
+                    self.assertEqual(
+                        [b["rows"] for b in fixture["batches"]], [[[101, 7, 1]], [[102, 7, 4]]]
+                    )
+                else:
+                    self.assertNotIn("minimization", result)
+                self.assertEqual({p.name for p in out.iterdir()}, files)
                 for field in (
                     "exit_code",
                     "status",
@@ -140,3 +168,26 @@ class RealModelTests(unittest.TestCase):
                         for digest in evidence["artifact_sha256"].values():
                             self.assertRegex(digest, r"^[0-9a-f]{64}$")
                 self.assertEqual(len(ids), 6)
+                verify(result, model, case.read_bytes(), proc.returncode)
+                for change in (
+                    {"configured_key": "unrelated"},
+                    {"versions": {}},
+                    {"version": True},
+                ):
+                    with self.assertRaises((ValueError, KeyError)):
+                        verify(dict(result, **change), model, case.read_bytes(), proc.returncode)
+                with self.assertRaises(ValueError):
+                    verify(result, model, case.read_bytes() + b" ", proc.returncode)
+                with self.assertRaises(ValueError):
+                    verify(result, model, case.read_bytes(), 1 - proc.returncode)
+                points = result["checkpoints"]
+                with self.assertRaises(ValueError):
+                    verify(
+                        dict(result, checkpoints=points[:-1]),
+                        model,
+                        case.read_bytes(),
+                        proc.returncode,
+                    )
+                points[-1]["actual"]["invocation_id"] = points[0]["actual"]["invocation_id"]
+                with self.assertRaises(ValueError):
+                    verify(result, model, case.read_bytes(), proc.returncode)

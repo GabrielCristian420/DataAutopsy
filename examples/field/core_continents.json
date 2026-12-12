@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "core_continents_tie",
+  "contract": "full_refresh_equivalence",
+  "source": {
+    "name": "bronze",
+    "table": "sportmonks__core_continents",
+    "columns": [
+      {
+        "name": "id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "raw_json",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "_ingested_at",
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "identity": [
+    "id"
+  ],
+  "batches": [
+    {
+      "id": "b1",
+      "rows": [
+        [
+          1,
+          "{\"name\":\"North\",\"code\":\"N\",\"state\":\"NR\",\"short_name\":\"N\",\"developer_name\":\"north\"}",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "b2",
+      "rows": [
+        [
+          2,
+          "{\"name\":\"West\",\"code\":\"W\",\"state\":\"WE\",\"short_name\":\"W\",\"developer_name\":\"west\"}",
+          10
+        ],
+        [
+          3,
+          "{\"name\":\"East\",\"code\":\"E\",\"state\":\"EA\",\"short_name\":\"E\",\"developer_name\":\"east\"}",
+          12
+        ]
+      ]
+    }
+  ]
+}

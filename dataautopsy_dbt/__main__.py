@@ -15,10 +15,23 @@ def _timeout(value):
     return seconds
 
 
+def _attempts(value):
+    count = int(value)
+    if not 1 <= count <= 100:
+        raise argparse.ArgumentTypeError("expected 1 to 100 attempts")
+    return count
+
+
 def main(argv=None):
     cli = argparse.ArgumentParser(prog="dataautopsy", description=__doc__, allow_abbrev=False)
     cli.add_argument("--version", action="version", version=version("dataautopsy-dbt"))
-    sub = cli.add_subparsers(required=True)
+    sub = cli.add_subparsers(dest="command", required=True)
+    skill = sub.add_parser(
+        "install-skill",
+        allow_abbrev=False,
+        help="Add the project skill to .agents/skills without overwriting existing files.",
+    )
+    skill.add_argument("--project", type=Path, required=True, help="Existing project directory")
     check = sub.add_parser(
         "check",
         allow_abbrev=False,
@@ -38,7 +51,34 @@ def main(argv=None):
     check.add_argument(
         "--timeout-s", type=_timeout, default=180, help="Per dbt process, default 180"
     )
+    check.add_argument(
+        "--minimize", action="store_true", help="Try to reduce a failing synthetic case"
+    )
+    check.add_argument(
+        "--max-attempts",
+        type=_attempts,
+        default=12,
+        help="Maximum reduction evaluations, including final replay (default 12)",
+    )
     args = cli.parse_args(argv)
+    if args.command == "install-skill":
+        from .install import install
+
+        try:
+            target = install(args.project)
+        except FileExistsError:
+            print(
+                "Installation conflict. Inspect the existing .agents/skills path.", file=sys.stderr
+            )
+            return 2
+        except OSError:
+            print(
+                "Cannot install. Check the project path, permissions and package.", file=sys.stderr
+            )
+            return 2
+        print(f"Installed {target}. Open a new agent session in the project.")
+        return 0
+
     out = args.out.absolute()
     if (
         out.exists()
@@ -49,8 +89,26 @@ def main(argv=None):
         return 2
     try:
         from .runner import check as run_check
+        from .runner import check_minimized
 
-        result = run_check(args.model, args.case, args.configured_key, args.timeout_s)
+        minimized = None
+        progress = sys.stderr.write if sys.stderr.isatty() else None
+        if progress:
+            progress("Starting check...\n")
+            sys.stderr.flush()
+        if args.minimize:
+            result, minimized = check_minimized(
+                args.model,
+                args.case,
+                args.configured_key,
+                args.timeout_s,
+                args.max_attempts,
+                progress=progress,
+            )
+        else:
+            result = run_check(
+                args.model, args.case, args.configured_key, args.timeout_s, progress=progress
+            )
     except ImportError:
         print("inconclusive / dependency  Install the pinned environment.", file=sys.stderr)
         return 2
@@ -59,7 +117,7 @@ def main(argv=None):
         print(f"inconclusive / internal_error ({type(exc).__name__})", file=sys.stderr)
         return 2
     try:
-        publish(out, result)
+        publish(out, result, minimized)
     except OSError:
         print("inconclusive / output_conflict  Cannot publish this run.", file=sys.stderr)
         return 2
@@ -71,6 +129,15 @@ def main(argv=None):
     where = result["failed_at"] or result["first_divergence"]
     detail = f" at {where}" if where else ""
     print(f"{result['status']} / {result['reason']}{detail}   {args.out / 'result.json'}")
+    if args.minimize:
+        info = result["minimization"]
+        if minimized is not None:
+            print(
+                f"verified reduction   {info['original_rows']} -> {info['final_rows']} rows   "
+                f"{args.out / 'minimized-case.json'}"
+            )
+        else:
+            print(f"minimization / {info['status']}   original verdict retained")
     return result["exit_code"]
 
 

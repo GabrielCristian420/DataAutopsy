@@ -31,3 +31,11 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["dataautopsy_dbt"]
+
+# Ship only the files needed to use the skill in another project.
+[tool.hatch.build.targets.wheel.force-include]
+".agents/skills/dbt-incremental-parity/SKILL.md" = "dataautopsy_dbt/skill/SKILL.md"
+".agents/skills/dbt-incremental-parity/references/cases.md" = "dataautopsy_dbt/skill/references/cases.md"
+"examples/dbt/cases/orders.json" = "dataautopsy_dbt/skill/references/orders.json"
+".agents/skills/dbt-incremental-parity/scripts/verify.py" = "dataautopsy_dbt/skill/scripts/verify.py"
+"LICENSE" = "dataautopsy_dbt/skill/LICENSE"

@@ -1,9 +1,11 @@
 """Drive the same SQL over a persistent table and clean prefix rebuilds."""
 
 import hashlib
+import json
 import platform
 import re
 from collections import Counter
+from dataclasses import replace
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -84,7 +86,7 @@ def _run_side(root, case, expected, result, mode, previous, timeout, seen):
     return after, evidence
 
 
-def _checkpoints(base, sql, case: Case, result, timeout):
+def _checkpoints(base, sql, case: Case, result, timeout, observations=None, progress=None):
     inc = base / "inc"
     dbt.prepare(inc, sql, case.source_name, case.table)
     prefix = []
@@ -92,6 +94,8 @@ def _checkpoints(base, sql, case: Case, result, timeout):
     seen = set()
     for pos, batch in enumerate((*case.batches, None)):
         checkpoint = batch.id if batch else "retry"
+        if progress:
+            progress(f"Checking checkpoint {checkpoint}...\n")
         result["failed_at"] = checkpoint
         if batch:
             prefix.extend(batch.rows)
@@ -110,6 +114,25 @@ def _checkpoints(base, sql, case: Case, result, timeout):
             ref, case, expected, result, "full_refresh", None, timeout, seen
         )
         diff = compare(reference, actual, case.identity)
+        if observations is not None and diff["schema_equal"]:
+            missing = Counter(reference.rows) - Counter(actual.rows)
+            if observations.get("witness") is None and missing and diff["identity_valid"] is True:
+                observations["witness"] = min(
+                    missing, key=lambda row: json.dumps(row, ensure_ascii=True)
+                )
+                observations["columns"] = reference.columns
+                observations["checkpoint"] = checkpoint
+            if checkpoint == observations.get("target_checkpoint"):
+                observations["target_missing"] = (
+                    reference.columns == observations["columns"]
+                    and observations["witness"] in missing
+                    and diff["identity_valid"] is True
+                )
+            if checkpoint == "retry":
+                observations["retry_missing"] = (
+                    reference.columns == observations.get("columns")
+                    and observations.get("witness") in missing
+                )
         result["checkpoints"].append(
             dict(id=checkpoint, **diff, actual=live_run, reference=clean_run)
         )
@@ -164,8 +187,153 @@ def _validated_inputs(model, case_file, key, result, base):
     return frozen, case
 
 
-def check(model: Path, case_file: Path, key: str, timeout: int) -> dict:
+def _case_json(case):
+    return {
+        "version": 1,
+        "id": case.id,
+        "contract": "full_refresh_equivalence",
+        "source": {
+            "name": case.source_name,
+            "table": case.table,
+            "columns": [{"name": c.name, "type": c.type} for c in case.columns],
+        },
+        "identity": list(case.identity),
+        "batches": [{"id": b.id, "rows": [list(row) for row in b.rows]} for b in case.batches],
+    }
+
+
+def _reduce(base, frozen, case, result, timeout, original, max_attempts, progress=None):
+    """Search deterministically; publish only a freshly verified, strictly smaller case."""
+    metadata = {
+        "status": "inapplicable",
+        "attempts": 0,
+        "max_attempts": max_attempts,
+        "original_rows": sum(len(b.rows) for b in case.batches),
+        "final_rows": None,
+    }
+    if (
+        result["status"] != "mismatch"
+        or result["reason"] != "row_diff"
+        or original.get("checkpoint") != result["first_divergence"]
+        or not isinstance(original.get("retry_missing"), bool)
+    ):
+        return metadata, None
+
+    witness = original["witness"]
+    columns = original["columns"]
+
+    def evaluate(candidate):
+        metadata["attempts"] += 1
+        if progress:
+            progress(f"Evaluating reduction {metadata['attempts']}/{max_attempts}...\n")
+        trial = dict(
+            model=result["model"],
+            configured_key=result["configured_key"],
+            checkpoints=[],
+            failed_at=None,
+            first_divergence=None,
+            retry_changed=None,
+            reason="internal_error",
+        )
+        observed = {
+            "witness": witness,
+            "columns": columns,
+            "target_checkpoint": result["first_divergence"],
+        }
+        try:
+            arguments = (
+                base / f"candidate-{metadata['attempts']}",
+                frozen,
+                candidate,
+                trial,
+                timeout,
+                observed,
+            )
+            _checkpoints(*arguments, progress=progress)
+        except (ContractError, CompareError, dbt.DbtError, CheckError, OSError, duckdb.Error):
+            return False
+        return (
+            trial["reason"] == result["reason"]
+            and trial["first_divergence"] == result["first_divergence"]
+            and trial["retry_changed"] == result["retry_changed"]
+            and observed.get("target_missing") is True
+            and observed.get("retry_missing") == original.get("retry_missing")
+        )
+
+    current = case
+    # First try retaining the configured-key group containing the witness. This
+    # is only a heuristic; the complete check certifies any accepted candidate.
+    names = [name for name, _ in columns]
+    source_names = [c.name for c in case.columns]
+    if result["configured_key"] in names and result["configured_key"] in source_names:
+        value = witness[names.index(result["configured_key"])]
+        index = source_names.index(result["configured_key"])
+        batches = tuple(
+            replace(b, rows=tuple(row for row in b.rows if row[index] == value))
+            for b in case.batches
+        )
+        if (
+            all(b.rows for b in batches)
+            and sum(len(b.rows) for b in batches) < metadata["original_rows"]
+        ):
+            candidate = replace(case, batches=batches)
+            if metadata["attempts"] < max_attempts - 1 and evaluate(candidate):
+                current = candidate
+
+    while metadata["attempts"] < max_attempts - 1:
+        accepted = False
+        for batch_index, batch in enumerate(current.batches):
+            if len(batch.rows) <= 1:
+                continue
+            for row_index in range(len(batch.rows)):
+                batches = list(current.batches)
+                batches[batch_index] = replace(
+                    batch, rows=batch.rows[:row_index] + batch.rows[row_index + 1 :]
+                )
+                candidate = replace(current, batches=tuple(batches))
+                if evaluate(candidate):
+                    current, accepted = candidate, True
+                    break
+                if metadata["attempts"] >= max_attempts - 1:
+                    break
+            if accepted or metadata["attempts"] >= max_attempts - 1:
+                break
+        if not accepted:
+            break
+
+    final_rows = sum(len(b.rows) for b in current.batches)
+    if final_rows < metadata["original_rows"] and evaluate(current):
+        data = _case_json(current)
+        try:
+            encoded = (json.dumps(data, separators=(",", ":")) + "\n").encode("utf-8")
+            if len(encoded) > 2 * 1024 * 1024:
+                raise ValueError("case exceeds input limit")
+            replay = base / "minimized-case.json"
+            replay.write_bytes(encoded)
+            decoded = load_case(replay)
+            if decoded != current:
+                raise ValueError("case round trip failed")
+            validate_scope(frozen.read_bytes(), result["configured_key"], decoded)
+        except (ContractError, OSError, ValueError):
+            metadata["status"] = "no_verified_reduction"
+            return metadata, None
+        metadata.update(status="verified", final_rows=final_rows)
+        return metadata, data
+    metadata["status"] = "no_verified_reduction"
+    return metadata, None
+
+
+def _check(
+    model: Path,
+    case_file: Path,
+    key: str,
+    timeout: int,
+    minimize: bool,
+    max_attempts: int,
+    progress=None,
+):
     versions = {"python": platform.python_version()}
+    minimized = None
     result = dict(
         version=1,
         run_id=str(uuid4()),
@@ -192,16 +360,49 @@ def check(model: Path, case_file: Path, key: str, timeout: int) -> dict:
         with TemporaryDirectory(prefix="dataautopsy-") as tmp:
             base = Path(tmp)
             frozen, case = _validated_inputs(model, case_file, key, result, base)
-            _checkpoints(base, frozen, case, result, timeout)
-        result["failed_at"] = None
-        if result["first_divergence"] is not None:
-            result.update(status="mismatch", exit_code=1)
-        else:
-            result.update(status="match", exit_code=0, reason="equal")
+            observations = {} if minimize else None
+            _checkpoints(base, frozen, case, result, timeout, observations, progress)
+            result["failed_at"] = None
+            if result["first_divergence"] is not None:
+                result.update(status="mismatch", exit_code=1)
+            else:
+                result.update(status="match", exit_code=0, reason="equal")
+            if minimize:
+                try:
+                    result["minimization"], minimized = _reduce(
+                        base, frozen, case, result, timeout, observations, max_attempts, progress
+                    )
+                except Exception:
+                    # Reduction is optional; never replace the completed check result.
+                    result["minimization"] = {
+                        "status": "error",
+                        "attempts": None,
+                        "max_attempts": max_attempts,
+                        "original_rows": sum(len(b.rows) for b in case.batches),
+                        "final_rows": None,
+                    }
     except (ContractError, CompareError, dbt.DbtError, CheckError) as error:
         result["reason"] = error.reason
     except PackageNotFoundError:
         result["reason"] = "dependency"
     except (OSError, duckdb.Error):
         result["reason"] = "evidence_missing"
-    return result
+    if minimize and "minimization" not in result:
+        result["minimization"] = {
+            "status": "inapplicable",
+            "attempts": 0,
+            "max_attempts": max_attempts,
+            "original_rows": None,
+            "final_rows": None,
+        }
+    return result, minimized
+
+
+def check(model: Path, case_file: Path, key: str, timeout: int, progress=None) -> dict:
+    return _check(model, case_file, key, timeout, False, 0, progress)[0]
+
+
+def check_minimized(
+    model: Path, case_file: Path, key: str, timeout: int, max_attempts: int, progress=None
+):
+    return _check(model, case_file, key, timeout, True, max_attempts, progress)

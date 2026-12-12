@@ -53,17 +53,21 @@ jobs:
         run: uv run --locked python examples/dbt/proof.py
       - name: Run contract, evidence and process tests
         run: uv run --locked python -m unittest discover -s tests_dbt -v
-      - name: Build the wheel and verify the installed CLI outside the checkout
+      - name: Install the built CLI and skill into a separate project
         shell: bash
         run: |
           set -eu
-          uv build --wheel
-          uv venv --python 3.13 "$RUNNER_TEMP/consumer"
-          if [ "$RUNNER_OS" = Windows ]; then
-            py="$RUNNER_TEMP/consumer/Scripts/python.exe"
-          else
-            py="$RUNNER_TEMP/consumer/bin/python"
-          fi
-          uv pip install --python "$py" dist/*.whl
-          cd "$RUNNER_TEMP"
-          "$py" -m dataautopsy_dbt check --model "$GITHUB_WORKSPACE/examples/dbt/models/by_order.sql" --configured-key order_id --case "$GITHUB_WORKSPACE/examples/dbt/cases/orders.json" --out wheel-check
+          uv build
+          export UV_TOOL_DIR="$RUNNER_TEMP/tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/tool-bin"
+          uv tool install --python 3.13 dist/*.whl
+          cli="$UV_TOOL_BIN_DIR/dataautopsy"
+          if [ "$RUNNER_OS" = Windows ]; then cli="$cli.exe"; fi
+          mkdir "$RUNNER_TEMP/consumer"
+          cp examples/dbt/models/by_order.sql "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          "$cli" install-skill --project .
+          skill=.agents/skills/dbt-incremental-parity
+          cmp "$GITHUB_WORKSPACE/LICENSE" "$skill/LICENSE"
+          case_file="$skill/references/orders.json"
+          "$cli" check --model by_order.sql --configured-key order_id --case "$case_file" --out wheel-check
+          uv run --no-project --python 3.13 python "$skill/scripts/verify.py" wheel-check/result.json by_order.sql "$case_file" 0

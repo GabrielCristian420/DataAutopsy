@@ -15,13 +15,15 @@ The input is one UTF-8 JSON object. Unknown fields, duplicate object keys and im
 | `identity` | Output columns forming the unique, non-null business identity. Use `[]` to compare duplicates without requiring uniqueness. |
 | `batches` | An ordered array of 2–8 nonempty objects, each with a unique `id` and `rows`. Each row is an array in source column order. The runner adds `retry` automatically. |
 
-Identifiers begin with a lowercase ASCII letter, followed by lowercase letters, digits or underscores, up to 63 characters. The limit is 64 columns, four identity columns, 10,000 rows and 2 MiB of JSON. Preserve arrival order. Repeating an input row in a new batch is a new delivery.
+Identifiers begin with a lowercase ASCII letter, followed by lowercase letters, digits or underscores, up to 63 characters. A source column may also start with one underscore before the first letter, as in `_ingested_at`. The limit is 64 columns, four identity columns, 10,000 rows and 2 MiB of JSON. Preserve arrival order. Repeating an input row in a new batch is a new delivery.
 
 ## Model v1
 
 See [by_order.sql](../examples/dbt/models/by_order.sql). Use an inline literal configuration with `materialized='incremental'`, `incremental_strategy='delete+insert'` and one `unique_key`. The CLI's `--configured-key` must match the file and cannot change it. Select from a single declared source. Simple projections and a conditional incremental filter with `this` are supported. Output types are restricted to the same four types as the inputs.
 
 Models that depend on joins, project macros, hooks, external files, inherited configuration, `ref()` or arbitrary Jinja need another testing approach. The checker copies the SQL unchanged into a new local project, so verify that the standalone configuration describes the behavior you want to test. The scope validator deliberately accepts a narrow SQL grammar. Only use reviewed code.
+
+For JSON text in a VARCHAR column, `payload->>'name' as name` extracts one literal field. Dynamic paths and nested selectors are outside the supported grammar. See [the field examples](field-validation.md).
 
 ## Late events
 
@@ -33,6 +35,27 @@ uv run --locked dataautopsy check --model examples/dbt/models/by_arrival.sql --c
 ```
 
 Run each separately. The former should exit 1 and the latter 0. The sample assumes append-only events and a strictly increasing arrival number.
+
+## Reduce a failure
+
+The [noisy orders case](../examples/dbt/cases/orders_noise.json) contains six purchases in two batches. Only two purchases share a customer. Start a bounded search with the failing model.
+
+```sh
+uv run --locked dataautopsy check --model examples/dbt/models/by_customer.sql --configured-key customer_id --case examples/dbt/cases/orders_noise.json --out runs/reduce --minimize --max-attempts 2
+```
+
+Expect exit 1. The original verdict, counts and hashes still refer to the six-row input. Check `result.json` for `minimization.status`. Only `verified` produces `minimized-case.json`. **This file contains source values.** Use invented records only. The original files stay untouched.
+
+The search needs a missing output row with a valid declared identity at the first differing checkpoint. It tries the group sharing that row's configured key, then individual row removals while preserving nonempty batches and arrival order. It retains the same missing row, first divergence, retry behavior and whether that row remains missing on retry. One attempt is reserved for a fresh confirmation. The budget counts extra comparisons, each up to a full replay. The default is 12. A budget of 1 cannot test and confirm a reduction.
+
+Replay the smaller case against both models in new directories. Run each separately.
+
+```sh
+uv run --locked dataautopsy check --model examples/dbt/models/by_customer.sql --configured-key customer_id --case runs/reduce/minimized-case.json --out runs/replay
+uv run --locked dataautopsy check --model examples/dbt/models/by_order.sql --configured-key order_id --case runs/reduce/minimized-case.json --out runs/control
+```
+
+For this example the expected result is a missing order at `b2`, then a passing control. One row per batch is the smallest legal input for these two batches. In general the search is bounded and may miss a smaller case. If the check is inconclusive, the evidence changes, or the budget runs out without confirmation, keep the original fixture.
 
 ## Reading evidence
 

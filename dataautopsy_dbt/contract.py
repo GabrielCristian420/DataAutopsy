@@ -111,7 +111,8 @@ def load_case(path: Path) -> Case:
         for col in raw_columns:
             _object(col, ("name", "type"))
             if (
-                not _identifier(col["name"])
+                not isinstance(col["name"], str)
+                or not re.fullmatch(r"(?=.{1,63}$)_?[a-z][a-z0-9_]*", col["name"])
                 or not isinstance(col["type"], str)
                 or col["type"] not in _TYPES
             ):
@@ -160,6 +161,8 @@ def load_case(path: Path) -> Case:
                     elif col.type == "VARCHAR":
                         if not isinstance(value, str):
                             _invalid()
+                        # JSON escapes can encode lone surrogates that DuckDB cannot store.
+                        value.encode("utf-8")
                     elif type(value) is not bool:
                         _invalid()
                 decoded.append(tuple(row))
@@ -188,7 +191,7 @@ _SOURCE = re.compile(
 _THIS = re.compile(r"\{\{\s*this\s*\}\}")
 _IF = re.compile(r"\{%\s*if\s+is_incremental\s*\(\s*\)\s*%\}(.*?)\{%\s*endif\s*%\}", re.S)
 _TOKEN = re.compile(
-    r"\s*(?:(?P<ident>[A-Za-z_][A-Za-z_0-9]*)|(?P<number>[0-9]+)|(?P<string>'(?:''|[^'])*')|(?P<op><=|>=|<>|!=|[(),.*+\-/=<>]))"
+    r"\s*(?:(?P<ident>[A-Za-z_][A-Za-z_0-9]*)|(?P<number>[0-9]+)|(?P<string>'(?:''|[^'])*')|(?P<op>->>|<=|>=|<>|!=|[(),.*+\-/=<>]))"
 )
 _RESERVED = frozenset(
     "select from where as and or not null is true false distinct case when then else end in like between union join on with limit order group having qualify window over filter exists cast current_date current_timestamp".split()
@@ -274,7 +277,12 @@ class _SQL:
             and token not in _RESERVED
         ):
             self.i += 1
-            if self.take("("):
+            if self.take("->>"):
+                # Only a single literal field on a column, never a dynamic path.
+                if not re.fullmatch(r"'[A-Za-z_][A-Za-z0-9_]*'", self.peek() or ""):
+                    _unsupported()
+                self.i += 1
+            elif self.take("("):
                 if token not in _FUNCTIONS:
                     _unsupported()
                 if not self.take(")"):
