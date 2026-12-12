@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataAutopsy | Missing-hour repair</title>
+<style>
+:root {{ color-scheme: dark; --bg:#10151d; --panel:#171f2b; --line:#334358; --muted:#a9bacd; --ink:#f4f7fb; --accent:#91e8c1; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 system-ui,sans-serif; }}
+main {{ max-width:1100px; margin:auto; padding:clamp(1rem, 5vw, 4rem); }}
+header {{ border-top:3px solid var(--accent); padding-top:1.75rem; }}
+.eyebrow {{ color:var(--accent); font:.8rem ui-monospace,monospace; text-transform:uppercase; letter-spacing:.14em; }}
+h1 {{ font-size:clamp(2rem,6vw,4rem); line-height:1.1; margin:.4rem 0 1rem; }}
+h2 {{ line-height:1.2; margin-top:0; }}
+p {{ margin:.45rem 0 1rem; }}
+.muted {{ color:var(--muted); }}
+.grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:.8rem; margin:1.3rem 0; }}
+.card, .panel {{ border:1px solid var(--line); background:var(--panel); padding:1rem 1.15rem; border-radius:.65rem; }}
+.card p {{ font:clamp(1.7rem,5vw,2.4rem) ui-monospace,monospace; margin:.35rem 0 0; }}
+.highlight {{ color:var(--accent); }}
+.panel {{ margin:1.2rem 0; }}
+.scroller {{ overflow-x:auto; }}
+table {{ width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap; }}
+th,td {{ padding:.55rem .65rem; border-bottom:1px solid var(--line); }}
+th {{ font-weight:600; }}
+.recovered {{ color:var(--accent); background:#25383c; }}
+a {{ color:var(--accent); }}
+footer {{ color:var(--muted); font-size:.9rem; }}
+@media (max-width:520px) {{ th,td {{ padding:.45rem; }} }}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">DataAutopsy / Incident replay</p>
+<h1>One missing hour changed the report.</h1>
+<p class="muted">{window} · end exclusive · UTC</p>
+{sample_note}
+</header>
+<section class="grid" aria-label="PR count">
+<div class="card"><strong>Before repair</strong><p>{before}</p></div>
+<div class="card"><strong>After repair</strong><p>{after}</p></div>
+<div class="card"><strong>Opened PR events added</strong><p class="highlight">{delta}</p></div>
+</section>
+<section class="panel">
+<h2>What changed?</h2>
+<p>Withheld and recovered source hour: <strong>{recovered}</strong>. The old report stays unchanged. Reloading the repaired input adds no duplicates.</p>
+<p class="muted">An independent scan of {records} source records matched the repaired total. “Incomplete” means the expected source file was missing, not that zero events occurred.</p>
+</section>
+<section class="panel" aria-labelledby="lineage-title">
+<h2 id="lineage-title">Trace the correction to its source</h2>
+<p><strong>{lineage_archive}</strong> contained {lineage_records} source records: {lineage_selected} opened PR records, {lineage_inserted} newly counted and {lineage_duplicates} discarded as duplicates.</p>
+<details open>
+<summary>Affected UTC hours and source fingerprint</summary>
+{lineage_effects}
+<p class="muted">SHA-256: <code style="overflow-wrap:anywhere">{lineage_hash}</code></p>
+</details>
+</section>
+<section class="panel">
+<h2>Repair vs. rebuild</h2>
+<div class="grid">
+<div class="card"><strong>Repair · 1 raw archive</strong><p>{repair}</p></div>
+<div class="card"><strong>Full rebuild · {files} archives</strong><p>{rebuild}</p></div>
+<div class="card"><strong>Speed ratio · rebuild / repair</strong><p class="highlight">{speedup}</p></div>
+</div>
+<p class="muted">Median over {repeat} trial(s). Both paths produced identical reports. Fresh processes; OS file cache may be warm. Download, database preparation and independent verification are excluded.</p>
+</section>
+<section class="panel" aria-labelledby="breakdown-title">
+<h2 id="breakdown-title">Hour-by-hour evidence</h2>
+<div class="scroller" tabindex="0" role="region" aria-label="Horizontally scrollable hourly breakdown">
+<table>
+<thead><tr><th scope="col">UTC hour</th><th scope="col">Expected input</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+<tbody>{rows}</tbody>
+</table>
+</div>
+</section>
+<footer>Source: {source}. Companion files: report.json and hourly.parquet.</footer>
+</main>
+</body>
+</html>

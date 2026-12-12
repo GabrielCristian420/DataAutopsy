@@ -1,0 +1,742 @@
+{
+  "dataset": "GH Archive public events",
+  "before": {
+    "start": "2015-01-01T00:00Z",
+    "end_exclusive": "2015-01-03T00:00Z",
+    "metric": "opened_pr",
+    "value": 11954,
+    "complete_expected_inputs": false,
+    "missing_source_hours": [
+      "2015-01-01T15:00Z"
+    ],
+    "hours": [
+      {
+        "hour": "2015-01-01T00:00Z",
+        "source_sha256": "a863f2aaf8e3c36fcfd120f7187f218e54a0f9630f16b6e41dc4f6ee903a5273",
+        "opened_pr": 163
+      },
+      {
+        "hour": "2015-01-01T01:00Z",
+        "source_sha256": "7e13c9b7573945292a017592768339fc93927916533ee83c0c05369feedfa756",
+        "opened_pr": 179
+      },
+      {
+        "hour": "2015-01-01T02:00Z",
+        "source_sha256": "6a4c054561f53fab751c8c2e84072a7a96dc3cc0ab35e24a136d172683416a84",
+        "opened_pr": 136
+      },
+      {
+        "hour": "2015-01-01T03:00Z",
+        "source_sha256": "abb914657c4baa9992a125861ee7ac31ae306f8ec5d43255fedb2e3ed2c24ac0",
+        "opened_pr": 107
+      },
+      {
+        "hour": "2015-01-01T04:00Z",
+        "source_sha256": "35dfe243c6b11f17189743ca69d131aece2308736a8fe2577cca66d25464f841",
+        "opened_pr": 119
+      },
+      {
+        "hour": "2015-01-01T05:00Z",
+        "source_sha256": "ff5f36be5cac8104a3b65bf87c3f48e7ccce8d43d666f84dad8151166f8ab628",
+        "opened_pr": 106
+      },
+      {
+        "hour": "2015-01-01T06:00Z",
+        "source_sha256": "97d53a6dab1312487b19497131c047f07534132009dc7b00730574d59ea620ba",
+        "opened_pr": 98
+      },
+      {
+        "hour": "2015-01-01T07:00Z",
+        "source_sha256": "0a5e1557235a648cde8e158852d26d84926bac8abc86192e9e64ef06694ce7a1",
+        "opened_pr": 127
+      },
+      {
+        "hour": "2015-01-01T08:00Z",
+        "source_sha256": "b0f66e33636015fefd5532b22242877b7a2d61bc41c163a8d1aeb180e4f92c9f",
+        "opened_pr": 128
+      },
+      {
+        "hour": "2015-01-01T09:00Z",
+        "source_sha256": "fda530dbdef84f264bb48f6ec4df1406587244cf87926d2dd7efc86d780e2d35",
+        "opened_pr": 112
+      },
+      {
+        "hour": "2015-01-01T10:00Z",
+        "source_sha256": "0026df18e53157c1141356d552ad0e617d49cf823426f6db98647e294e0b2482",
+        "opened_pr": 172
+      },
+      {
+        "hour": "2015-01-01T11:00Z",
+        "source_sha256": "002c92229b302ff7bf5217bd6d9f58133d6649b55d68546353a8598c4c7d8480",
+        "opened_pr": 180
+      },
+      {
+        "hour": "2015-01-01T12:00Z",
+        "source_sha256": "b53693d6cb31d15b7ad028832bcc90623bcacf9f632eb65f1649cc472a918b28",
+        "opened_pr": 189
+      },
+      {
+        "hour": "2015-01-01T13:00Z",
+        "source_sha256": "1ceb98b428f7e0e6c5e4aa40dbb29d269bc84080deafb980f8648340758b75ab",
+        "opened_pr": 185
+      },
+      {
+        "hour": "2015-01-01T14:00Z",
+        "source_sha256": "b30e445f1868b0216439b45a43f964694af2df7b315deb8c949dcbcc027d23bf",
+        "opened_pr": 229
+      },
+      {
+        "hour": "2015-01-01T15:00Z",
+        "source_sha256": null,
+        "opened_pr": 0
+      },
+      {
+        "hour": "2015-01-01T16:00Z",
+        "source_sha256": "1dd342a77a340b837c5e3cb74fa824a62000f43115a5ed4c1182432315b3570f",
+        "opened_pr": 248
+      },
+      {
+        "hour": "2015-01-01T17:00Z",
+        "source_sha256": "7ada482e740660a0e413a16334526ac4f92234351a5d73561fef327078ab8ee3",
+        "opened_pr": 237
+      },
+      {
+        "hour": "2015-01-01T18:00Z",
+        "source_sha256": "7f1d357384ac0725c131fdc59375179ab9f58b2750fdf35f695009cffd7c8593",
+        "opened_pr": 235
+      },
+      {
+        "hour": "2015-01-01T19:00Z",
+        "source_sha256": "4038c138061ae70143eafaca6610bb896345d3b731666921d82ba33e7d61d979",
+        "opened_pr": 269
+      },
+      {
+        "hour": "2015-01-01T20:00Z",
+        "source_sha256": "7e0a628ab03dbb89d4a2bae4519b1c19862f1d0ddb621d7a55f668cea9b9e2ae",
+        "opened_pr": 298
+      },
+      {
+        "hour": "2015-01-01T21:00Z",
+        "source_sha256": "7a66e19d1fdbfdf22989dc89022c8f0c36f2b72c70323ac12ef23d0656318e10",
+        "opened_pr": 292
+      },
+      {
+        "hour": "2015-01-01T22:00Z",
+        "source_sha256": "193da22ce400dcd0c741d5fb35e8161058d73c8d0b176509a1400cd97ce9622f",
+        "opened_pr": 253
+      },
+      {
+        "hour": "2015-01-01T23:00Z",
+        "source_sha256": "f06addac7721418e60b8ab985b5fb4310aa2fcb01673ce8d3542d0299cbff40e",
+        "opened_pr": 244
+      },
+      {
+        "hour": "2015-01-02T00:00Z",
+        "source_sha256": "dcd0fe6ae1bf03022a3e0a3dc6ba8ba6c132054a3721ebd02b492dd99a0c3688",
+        "opened_pr": 219
+      },
+      {
+        "hour": "2015-01-02T01:00Z",
+        "source_sha256": "8c2cba56620c06bd4f7d2b2c84db3400c1ada59da07198d7bb1acadbc4bb91b2",
+        "opened_pr": 203
+      },
+      {
+        "hour": "2015-01-02T02:00Z",
+        "source_sha256": "04ca88564a4c76fa3048d4158197f5ea96c47067f4141e7e6ddad3f584935455",
+        "opened_pr": 166
+      },
+      {
+        "hour": "2015-01-02T03:00Z",
+        "source_sha256": "e2641b5fc7e6f926a070cb966c6f78c6c5e681c918ada36ec4fce2a39251b0fc",
+        "opened_pr": 216
+      },
+      {
+        "hour": "2015-01-02T04:00Z",
+        "source_sha256": "9955268ccf36a71663a90a2dc39e418377d89719055390e8cd562cb8bfe4eb0f",
+        "opened_pr": 191
+      },
+      {
+        "hour": "2015-01-02T05:00Z",
+        "source_sha256": "40dad14ec7f039840f242cc9076715f37e99c563f33b756a3ef11896e1672220",
+        "opened_pr": 157
+      },
+      {
+        "hour": "2015-01-02T06:00Z",
+        "source_sha256": "410299152aa626794059217e3022c8f38756fe2771763f10f7aa31ba38bb39a9",
+        "opened_pr": 196
+      },
+      {
+        "hour": "2015-01-02T07:00Z",
+        "source_sha256": "64b6578643878c7e73f734d8b25c874ba738201c5dd04d2ea35478dbd52a8326",
+        "opened_pr": 182
+      },
+      {
+        "hour": "2015-01-02T08:00Z",
+        "source_sha256": "f3e2942f74ed83228d8ad3cd0c5f36fd9b86f7d0eb60d1228f7d7a316b3728bf",
+        "opened_pr": 213
+      },
+      {
+        "hour": "2015-01-02T09:00Z",
+        "source_sha256": "6a00749f8a2d38199e9bb4d4c3ef33baae582c94ffea4eb0c736b1ca7ce6da5a",
+        "opened_pr": 261
+      },
+      {
+        "hour": "2015-01-02T10:00Z",
+        "source_sha256": "dbcb7997dd23593860aa895857dea465bee21a1cb1aad4ee0a7175d8785a7186",
+        "opened_pr": 315
+      },
+      {
+        "hour": "2015-01-02T11:00Z",
+        "source_sha256": "2b43ce1156c041580c00cad568e056d9a9617e27f2849f99ee62a7eb5a5704e3",
+        "opened_pr": 259
+      },
+      {
+        "hour": "2015-01-02T12:00Z",
+        "source_sha256": "e805a65aa1bd29591d8ed37fb9c63e6b3a4d41aa17c826319d414b7df1db80d0",
+        "opened_pr": 310
+      },
+      {
+        "hour": "2015-01-02T13:00Z",
+        "source_sha256": "454dac20eea4369583d267bc8540168cca194487f59d2a45f0e40021a5e0068c",
+        "opened_pr": 333
+      },
+      {
+        "hour": "2015-01-02T14:00Z",
+        "source_sha256": "5fe7a4c5a20e6cf5141af6e6608448fcfac2570ab545be59b6063099af191b6a",
+        "opened_pr": 367
+      },
+      {
+        "hour": "2015-01-02T15:00Z",
+        "source_sha256": "ee1c0f535bb3dbdc85458d3edd91478c8ae0d3ff6565c3599571ba726011c3cd",
+        "opened_pr": 410
+      },
+      {
+        "hour": "2015-01-02T16:00Z",
+        "source_sha256": "5fb43047728ee66c606fda46e94723d919020841457de14e05567d70677f071c",
+        "opened_pr": 472
+      },
+      {
+        "hour": "2015-01-02T17:00Z",
+        "source_sha256": "f94275f120662a72b0d49629564ef48c6318fca99882b12454db532d9237bad7",
+        "opened_pr": 463
+      },
+      {
+        "hour": "2015-01-02T18:00Z",
+        "source_sha256": "bf7309ca21a76415e25df4a5b9acc63221d66f0524bb36bb0827b0d563f59e47",
+        "opened_pr": 448
+      },
+      {
+        "hour": "2015-01-02T19:00Z",
+        "source_sha256": "07a06f05f76aa898aa2fd24ec60980cd3a31a72f3166d8f3d805ddd4f120668f",
+        "opened_pr": 462
+      },
+      {
+        "hour": "2015-01-02T20:00Z",
+        "source_sha256": "63b083838c72f164b2172bc543cf8daa6e03320d7af67eec259b7019b720140e",
+        "opened_pr": 485
+      },
+      {
+        "hour": "2015-01-02T21:00Z",
+        "source_sha256": "3df85b70d6955d556cb3bbe08dceccfa6862391c97b5bb2dd051242233531051",
+        "opened_pr": 482
+      },
+      {
+        "hour": "2015-01-02T22:00Z",
+        "source_sha256": "4b34ba21705763ae0462ad111f2ddc1a464694cadd4f63876ebca19628807764",
+        "opened_pr": 461
+      },
+      {
+        "hour": "2015-01-02T23:00Z",
+        "source_sha256": "e7e936ed2ba6c1da63880b8918812b13edbec9398d3a22465035d58891adea69",
+        "opened_pr": 377
+      }
+    ]
+  },
+  "after": {
+    "start": "2015-01-01T00:00Z",
+    "end_exclusive": "2015-01-03T00:00Z",
+    "metric": "opened_pr",
+    "value": 12195,
+    "complete_expected_inputs": true,
+    "missing_source_hours": [],
+    "hours": [
+      {
+        "hour": "2015-01-01T00:00Z",
+        "source_sha256": "a863f2aaf8e3c36fcfd120f7187f218e54a0f9630f16b6e41dc4f6ee903a5273",
+        "opened_pr": 163
+      },
+      {
+        "hour": "2015-01-01T01:00Z",
+        "source_sha256": "7e13c9b7573945292a017592768339fc93927916533ee83c0c05369feedfa756",
+        "opened_pr": 179
+      },
+      {
+        "hour": "2015-01-01T02:00Z",
+        "source_sha256": "6a4c054561f53fab751c8c2e84072a7a96dc3cc0ab35e24a136d172683416a84",
+        "opened_pr": 136
+      },
+      {
+        "hour": "2015-01-01T03:00Z",
+        "source_sha256": "abb914657c4baa9992a125861ee7ac31ae306f8ec5d43255fedb2e3ed2c24ac0",
+        "opened_pr": 107
+      },
+      {
+        "hour": "2015-01-01T04:00Z",
+        "source_sha256": "35dfe243c6b11f17189743ca69d131aece2308736a8fe2577cca66d25464f841",
+        "opened_pr": 119
+      },
+      {
+        "hour": "2015-01-01T05:00Z",
+        "source_sha256": "ff5f36be5cac8104a3b65bf87c3f48e7ccce8d43d666f84dad8151166f8ab628",
+        "opened_pr": 106
+      },
+      {
+        "hour": "2015-01-01T06:00Z",
+        "source_sha256": "97d53a6dab1312487b19497131c047f07534132009dc7b00730574d59ea620ba",
+        "opened_pr": 98
+      },
+      {
+        "hour": "2015-01-01T07:00Z",
+        "source_sha256": "0a5e1557235a648cde8e158852d26d84926bac8abc86192e9e64ef06694ce7a1",
+        "opened_pr": 127
+      },
+      {
+        "hour": "2015-01-01T08:00Z",
+        "source_sha256": "b0f66e33636015fefd5532b22242877b7a2d61bc41c163a8d1aeb180e4f92c9f",
+        "opened_pr": 128
+      },
+      {
+        "hour": "2015-01-01T09:00Z",
+        "source_sha256": "fda530dbdef84f264bb48f6ec4df1406587244cf87926d2dd7efc86d780e2d35",
+        "opened_pr": 112
+      },
+      {
+        "hour": "2015-01-01T10:00Z",
+        "source_sha256": "0026df18e53157c1141356d552ad0e617d49cf823426f6db98647e294e0b2482",
+        "opened_pr": 172
+      },
+      {
+        "hour": "2015-01-01T11:00Z",
+        "source_sha256": "002c92229b302ff7bf5217bd6d9f58133d6649b55d68546353a8598c4c7d8480",
+        "opened_pr": 180
+      },
+      {
+        "hour": "2015-01-01T12:00Z",
+        "source_sha256": "b53693d6cb31d15b7ad028832bcc90623bcacf9f632eb65f1649cc472a918b28",
+        "opened_pr": 189
+      },
+      {
+        "hour": "2015-01-01T13:00Z",
+        "source_sha256": "1ceb98b428f7e0e6c5e4aa40dbb29d269bc84080deafb980f8648340758b75ab",
+        "opened_pr": 185
+      },
+      {
+        "hour": "2015-01-01T14:00Z",
+        "source_sha256": "b30e445f1868b0216439b45a43f964694af2df7b315deb8c949dcbcc027d23bf",
+        "opened_pr": 229
+      },
+      {
+        "hour": "2015-01-01T15:00Z",
+        "source_sha256": "dc50a9e7cf6fd56cfbb7fa11381a6bcf3657a1e279131b66888ebbfb58652e76",
+        "opened_pr": 241
+      },
+      {
+        "hour": "2015-01-01T16:00Z",
+        "source_sha256": "1dd342a77a340b837c5e3cb74fa824a62000f43115a5ed4c1182432315b3570f",
+        "opened_pr": 248
+      },
+      {
+        "hour": "2015-01-01T17:00Z",
+        "source_sha256": "7ada482e740660a0e413a16334526ac4f92234351a5d73561fef327078ab8ee3",
+        "opened_pr": 237
+      },
+      {
+        "hour": "2015-01-01T18:00Z",
+        "source_sha256": "7f1d357384ac0725c131fdc59375179ab9f58b2750fdf35f695009cffd7c8593",
+        "opened_pr": 235
+      },
+      {
+        "hour": "2015-01-01T19:00Z",
+        "source_sha256": "4038c138061ae70143eafaca6610bb896345d3b731666921d82ba33e7d61d979",
+        "opened_pr": 269
+      },
+      {
+        "hour": "2015-01-01T20:00Z",
+        "source_sha256": "7e0a628ab03dbb89d4a2bae4519b1c19862f1d0ddb621d7a55f668cea9b9e2ae",
+        "opened_pr": 298
+      },
+      {
+        "hour": "2015-01-01T21:00Z",
+        "source_sha256": "7a66e19d1fdbfdf22989dc89022c8f0c36f2b72c70323ac12ef23d0656318e10",
+        "opened_pr": 292
+      },
+      {
+        "hour": "2015-01-01T22:00Z",
+        "source_sha256": "193da22ce400dcd0c741d5fb35e8161058d73c8d0b176509a1400cd97ce9622f",
+        "opened_pr": 253
+      },
+      {
+        "hour": "2015-01-01T23:00Z",
+        "source_sha256": "f06addac7721418e60b8ab985b5fb4310aa2fcb01673ce8d3542d0299cbff40e",
+        "opened_pr": 244
+      },
+      {
+        "hour": "2015-01-02T00:00Z",
+        "source_sha256": "dcd0fe6ae1bf03022a3e0a3dc6ba8ba6c132054a3721ebd02b492dd99a0c3688",
+        "opened_pr": 219
+      },
+      {
+        "hour": "2015-01-02T01:00Z",
+        "source_sha256": "8c2cba56620c06bd4f7d2b2c84db3400c1ada59da07198d7bb1acadbc4bb91b2",
+        "opened_pr": 203
+      },
+      {
+        "hour": "2015-01-02T02:00Z",
+        "source_sha256": "04ca88564a4c76fa3048d4158197f5ea96c47067f4141e7e6ddad3f584935455",
+        "opened_pr": 166
+      },
+      {
+        "hour": "2015-01-02T03:00Z",
+        "source_sha256": "e2641b5fc7e6f926a070cb966c6f78c6c5e681c918ada36ec4fce2a39251b0fc",
+        "opened_pr": 216
+      },
+      {
+        "hour": "2015-01-02T04:00Z",
+        "source_sha256": "9955268ccf36a71663a90a2dc39e418377d89719055390e8cd562cb8bfe4eb0f",
+        "opened_pr": 191
+      },
+      {
+        "hour": "2015-01-02T05:00Z",
+        "source_sha256": "40dad14ec7f039840f242cc9076715f37e99c563f33b756a3ef11896e1672220",
+        "opened_pr": 157
+      },
+      {
+        "hour": "2015-01-02T06:00Z",
+        "source_sha256": "410299152aa626794059217e3022c8f38756fe2771763f10f7aa31ba38bb39a9",
+        "opened_pr": 196
+      },
+      {
+        "hour": "2015-01-02T07:00Z",
+        "source_sha256": "64b6578643878c7e73f734d8b25c874ba738201c5dd04d2ea35478dbd52a8326",
+        "opened_pr": 182
+      },
+      {
+        "hour": "2015-01-02T08:00Z",
+        "source_sha256": "f3e2942f74ed83228d8ad3cd0c5f36fd9b86f7d0eb60d1228f7d7a316b3728bf",
+        "opened_pr": 213
+      },
+      {
+        "hour": "2015-01-02T09:00Z",
+        "source_sha256": "6a00749f8a2d38199e9bb4d4c3ef33baae582c94ffea4eb0c736b1ca7ce6da5a",
+        "opened_pr": 261
+      },
+      {
+        "hour": "2015-01-02T10:00Z",
+        "source_sha256": "dbcb7997dd23593860aa895857dea465bee21a1cb1aad4ee0a7175d8785a7186",
+        "opened_pr": 315
+      },
+      {
+        "hour": "2015-01-02T11:00Z",
+        "source_sha256": "2b43ce1156c041580c00cad568e056d9a9617e27f2849f99ee62a7eb5a5704e3",
+        "opened_pr": 259
+      },
+      {
+        "hour": "2015-01-02T12:00Z",
+        "source_sha256": "e805a65aa1bd29591d8ed37fb9c63e6b3a4d41aa17c826319d414b7df1db80d0",
+        "opened_pr": 310
+      },
+      {
+        "hour": "2015-01-02T13:00Z",
+        "source_sha256": "454dac20eea4369583d267bc8540168cca194487f59d2a45f0e40021a5e0068c",
+        "opened_pr": 333
+      },
+      {
+        "hour": "2015-01-02T14:00Z",
+        "source_sha256": "5fe7a4c5a20e6cf5141af6e6608448fcfac2570ab545be59b6063099af191b6a",
+        "opened_pr": 367
+      },
+      {
+        "hour": "2015-01-02T15:00Z",
+        "source_sha256": "ee1c0f535bb3dbdc85458d3edd91478c8ae0d3ff6565c3599571ba726011c3cd",
+        "opened_pr": 410
+      },
+      {
+        "hour": "2015-01-02T16:00Z",
+        "source_sha256": "5fb43047728ee66c606fda46e94723d919020841457de14e05567d70677f071c",
+        "opened_pr": 472
+      },
+      {
+        "hour": "2015-01-02T17:00Z",
+        "source_sha256": "f94275f120662a72b0d49629564ef48c6318fca99882b12454db532d9237bad7",
+        "opened_pr": 463
+      },
+      {
+        "hour": "2015-01-02T18:00Z",
+        "source_sha256": "bf7309ca21a76415e25df4a5b9acc63221d66f0524bb36bb0827b0d563f59e47",
+        "opened_pr": 448
+      },
+      {
+        "hour": "2015-01-02T19:00Z",
+        "source_sha256": "07a06f05f76aa898aa2fd24ec60980cd3a31a72f3166d8f3d805ddd4f120668f",
+        "opened_pr": 462
+      },
+      {
+        "hour": "2015-01-02T20:00Z",
+        "source_sha256": "63b083838c72f164b2172bc543cf8daa6e03320d7af67eec259b7019b720140e",
+        "opened_pr": 485
+      },
+      {
+        "hour": "2015-01-02T21:00Z",
+        "source_sha256": "3df85b70d6955d556cb3bbe08dceccfa6862391c97b5bb2dd051242233531051",
+        "opened_pr": 482
+      },
+      {
+        "hour": "2015-01-02T22:00Z",
+        "source_sha256": "4b34ba21705763ae0462ad111f2ddc1a464694cadd4f63876ebca19628807764",
+        "opened_pr": 461
+      },
+      {
+        "hour": "2015-01-02T23:00Z",
+        "source_sha256": "e7e936ed2ba6c1da63880b8918812b13edbec9398d3a22465035d58891adea69",
+        "opened_pr": 377
+      }
+    ]
+  },
+  "comparison": {
+    "before": 11954,
+    "after": 12195,
+    "delta": 241,
+    "recovered_source_hours": [
+      "2015-01-01T15:00Z"
+    ],
+    "new_missing_source_hours": [],
+    "changed_metric_hours": [
+      {
+        "hour": "2015-01-01T15:00Z",
+        "delta": 241
+      }
+    ],
+    "remaining_missing_source_hours": []
+  },
+  "independent_check": {
+    "source_records": 554617,
+    "unique_opened_pr": 12195
+  },
+  "benchmark": {
+    "repair": {
+      "median_seconds": 0.7164711450000141,
+      "median_peak_rss_bytes": 119365632,
+      "trials": [
+        {
+          "elapsed_seconds": 0.7356981940001788,
+          "peak_rss_bytes": 120315904,
+          "files_processed": 1,
+          "records_processed": 11351,
+          "updated_metric_hours": [
+            "2015-01-01T15:00Z"
+          ]
+        },
+        {
+          "elapsed_seconds": 0.6509155580001789,
+          "peak_rss_bytes": 119365632,
+          "files_processed": 1,
+          "records_processed": 11351,
+          "updated_metric_hours": [
+            "2015-01-01T15:00Z"
+          ]
+        },
+        {
+          "elapsed_seconds": 0.7164711450000141,
+          "peak_rss_bytes": 119205888,
+          "files_processed": 1,
+          "records_processed": 11351,
+          "updated_metric_hours": [
+            "2015-01-01T15:00Z"
+          ]
+        }
+      ]
+    },
+    "rebuild": {
+      "median_seconds": 18.47199218600008,
+      "median_peak_rss_bytes": 130658304,
+      "trials": [
+        {
+          "elapsed_seconds": 20.9927114850002,
+          "peak_rss_bytes": 130658304,
+          "files_processed": 48,
+          "records_processed": 554617,
+          "updated_metric_hours": [
+            "2015-01-01T00:00Z",
+            "2015-01-01T01:00Z",
+            "2015-01-01T02:00Z",
+            "2015-01-01T03:00Z",
+            "2015-01-01T04:00Z",
+            "2015-01-01T05:00Z",
+            "2015-01-01T06:00Z",
+            "2015-01-01T07:00Z",
+            "2015-01-01T08:00Z",
+            "2015-01-01T09:00Z",
+            "2015-01-01T10:00Z",
+            "2015-01-01T11:00Z",
+            "2015-01-01T12:00Z",
+            "2015-01-01T13:00Z",
+            "2015-01-01T14:00Z",
+            "2015-01-01T15:00Z",
+            "2015-01-01T16:00Z",
+            "2015-01-01T17:00Z",
+            "2015-01-01T18:00Z",
+            "2015-01-01T19:00Z",
+            "2015-01-01T20:00Z",
+            "2015-01-01T21:00Z",
+            "2015-01-01T22:00Z",
+            "2015-01-01T23:00Z",
+            "2015-01-02T00:00Z",
+            "2015-01-02T01:00Z",
+            "2015-01-02T02:00Z",
+            "2015-01-02T03:00Z",
+            "2015-01-02T04:00Z",
+            "2015-01-02T05:00Z",
+            "2015-01-02T06:00Z",
+            "2015-01-02T07:00Z",
+            "2015-01-02T08:00Z",
+            "2015-01-02T09:00Z",
+            "2015-01-02T10:00Z",
+            "2015-01-02T11:00Z",
+            "2015-01-02T12:00Z",
+            "2015-01-02T13:00Z",
+            "2015-01-02T14:00Z",
+            "2015-01-02T15:00Z",
+            "2015-01-02T16:00Z",
+            "2015-01-02T17:00Z",
+            "2015-01-02T18:00Z",
+            "2015-01-02T19:00Z",
+            "2015-01-02T20:00Z",
+            "2015-01-02T21:00Z",
+            "2015-01-02T22:00Z",
+            "2015-01-02T23:00Z"
+          ]
+        },
+        {
+          "elapsed_seconds": 18.47199218600008,
+          "peak_rss_bytes": 131596288,
+          "files_processed": 48,
+          "records_processed": 554617,
+          "updated_metric_hours": [
+            "2015-01-01T00:00Z",
+            "2015-01-01T01:00Z",
+            "2015-01-01T02:00Z",
+            "2015-01-01T03:00Z",
+            "2015-01-01T04:00Z",
+            "2015-01-01T05:00Z",
+            "2015-01-01T06:00Z",
+            "2015-01-01T07:00Z",
+            "2015-01-01T08:00Z",
+            "2015-01-01T09:00Z",
+            "2015-01-01T10:00Z",
+            "2015-01-01T11:00Z",
+            "2015-01-01T12:00Z",
+            "2015-01-01T13:00Z",
+            "2015-01-01T14:00Z",
+            "2015-01-01T15:00Z",
+            "2015-01-01T16:00Z",
+            "2015-01-01T17:00Z",
+            "2015-01-01T18:00Z",
+            "2015-01-01T19:00Z",
+            "2015-01-01T20:00Z",
+            "2015-01-01T21:00Z",
+            "2015-01-01T22:00Z",
+            "2015-01-01T23:00Z",
+            "2015-01-02T00:00Z",
+            "2015-01-02T01:00Z",
+            "2015-01-02T02:00Z",
+            "2015-01-02T03:00Z",
+            "2015-01-02T04:00Z",
+            "2015-01-02T05:00Z",
+            "2015-01-02T06:00Z",
+            "2015-01-02T07:00Z",
+            "2015-01-02T08:00Z",
+            "2015-01-02T09:00Z",
+            "2015-01-02T10:00Z",
+            "2015-01-02T11:00Z",
+            "2015-01-02T12:00Z",
+            "2015-01-02T13:00Z",
+            "2015-01-02T14:00Z",
+            "2015-01-02T15:00Z",
+            "2015-01-02T16:00Z",
+            "2015-01-02T17:00Z",
+            "2015-01-02T18:00Z",
+            "2015-01-02T19:00Z",
+            "2015-01-02T20:00Z",
+            "2015-01-02T21:00Z",
+            "2015-01-02T22:00Z",
+            "2015-01-02T23:00Z"
+          ]
+        },
+        {
+          "elapsed_seconds": 18.41292038099982,
+          "peak_rss_bytes": 127229952,
+          "files_processed": 48,
+          "records_processed": 554617,
+          "updated_metric_hours": [
+            "2015-01-01T00:00Z",
+            "2015-01-01T01:00Z",
+            "2015-01-01T02:00Z",
+            "2015-01-01T03:00Z",
+            "2015-01-01T04:00Z",
+            "2015-01-01T05:00Z",
+            "2015-01-01T06:00Z",
+            "2015-01-01T07:00Z",
+            "2015-01-01T08:00Z",
+            "2015-01-01T09:00Z",
+            "2015-01-01T10:00Z",
+            "2015-01-01T11:00Z",
+            "2015-01-01T12:00Z",
+            "2015-01-01T13:00Z",
+            "2015-01-01T14:00Z",
+            "2015-01-01T15:00Z",
+            "2015-01-01T16:00Z",
+            "2015-01-01T17:00Z",
+            "2015-01-01T18:00Z",
+            "2015-01-01T19:00Z",
+            "2015-01-01T20:00Z",
+            "2015-01-01T21:00Z",
+            "2015-01-01T22:00Z",
+            "2015-01-01T23:00Z",
+            "2015-01-02T00:00Z",
+            "2015-01-02T01:00Z",
+            "2015-01-02T02:00Z",
+            "2015-01-02T03:00Z",
+            "2015-01-02T04:00Z",
+            "2015-01-02T05:00Z",
+            "2015-01-02T06:00Z",
+            "2015-01-02T07:00Z",
+            "2015-01-02T08:00Z",
+            "2015-01-02T09:00Z",
+            "2015-01-02T10:00Z",
+            "2015-01-02T11:00Z",
+            "2015-01-02T12:00Z",
+            "2015-01-02T13:00Z",
+            "2015-01-02T14:00Z",
+            "2015-01-02T15:00Z",
+            "2015-01-02T16:00Z",
+            "2015-01-02T17:00Z",
+            "2015-01-02T18:00Z",
+            "2015-01-02T19:00Z",
+            "2015-01-02T20:00Z",
+            "2015-01-02T21:00Z",
+            "2015-01-02T22:00Z",
+            "2015-01-02T23:00Z"
+          ]
+        }
+      ]
+    },
+    "python": "3.12.16",
+    "duckdb": "1.4.4",
+    "platform": "Linux x86_64",
+    "settings": {
+      "duckdb_memory_limit": "256MB",
+      "threads": 2
+    },
+    "measurement": "Fresh processes, warm file cache possible; download, seed, copy and independent check excluded."
+  }
+}

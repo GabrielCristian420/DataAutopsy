@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataAutopsy | Missing-hour repair</title>
+<style>
+:root { color-scheme: dark; --bg:#10151d; --panel:#171f2b; --line:#334358; --muted:#a9bacd; --ink:#f4f7fb; --accent:#91e8c1; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 system-ui,sans-serif; }
+main { max-width:1100px; margin:auto; padding:clamp(1rem, 5vw, 4rem); }
+header { border-top:3px solid var(--accent); padding-top:1.75rem; }
+.eyebrow { color:var(--accent); font:.8rem ui-monospace,monospace; text-transform:uppercase; letter-spacing:.14em; }
+h1 { font-size:clamp(2rem,6vw,4rem); line-height:1.1; margin:.4rem 0 1rem; }
+h2 { line-height:1.2; margin-top:0; }
+p { margin:.45rem 0 1rem; }
+.muted { color:var(--muted); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:.8rem; margin:1.3rem 0; }
+.card, .panel { border:1px solid var(--line); background:var(--panel); padding:1rem 1.15rem; border-radius:.65rem; }
+.card p { font:clamp(1.7rem,5vw,2.4rem) ui-monospace,monospace; margin:.35rem 0 0; }
+.highlight { color:var(--accent); }
+.panel { margin:1.2rem 0; }
+.scroller { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap; }
+th,td { padding:.55rem .65rem; border-bottom:1px solid var(--line); }
+th { font-weight:600; }
+.recovered { color:var(--accent); background:#25383c; }
+a { color:var(--accent); }
+footer { color:var(--muted); font-size:.9rem; }
+@media (max-width:520px) { th,td { padding:.45rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">DataAutopsy / Incident replay</p>
+<h1>One missing hour changed the report.</h1>
+<p class="muted">2015-01-01T00:00Z to 2015-01-03T00:00Z · end exclusive · UTC</p>
+</header>
+<section class="grid" aria-label="PR count">
+<div class="card"><strong>Before repair</strong><p>11,954</p></div>
+<div class="card"><strong>After repair</strong><p>12,195</p></div>
+<div class="card"><strong>Opened PR events added</strong><p class="highlight">+241</p></div>
+</section>
+<section class="panel">
+<h2>What changed?</h2>
+<p>Withheld and recovered source hour: <strong>2015-01-01T15:00Z</strong>. The old report stays unchanged. Reloading the repaired input adds no duplicates.</p>
+<p class="muted">An independent scan of 554,617 public archive records matched the repaired total. “Incomplete” means the expected source file was missing, not that zero events occurred.</p>
+</section>
+<section class="panel">
+<h2>Repair vs. rebuild</h2>
+<div class="grid">
+<div class="card"><strong>Repair · 1 raw archive</strong><p>0.716s</p></div>
+<div class="card"><strong>Full rebuild · 48 archives</strong><p>18.472s</p></div>
+<div class="card"><strong>Speed ratio · rebuild / repair</strong><p class="highlight">25.8×</p></div>
+</div>
+<p class="muted">Median over 3 trial(s). Both paths produced identical reports. Fresh processes; OS file cache may be warm. Download, database preparation and independent verification are excluded.</p>
+</section>
+<section class="panel" aria-labelledby="breakdown-title">
+<h2 id="breakdown-title">Hour-by-hour evidence</h2>
+<div class="scroller" tabindex="0" role="region" aria-label="Horizontally scrollable hourly breakdown">
+<table>
+<thead><tr><th scope="col">UTC hour</th><th scope="col">Expected input</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+<tbody><tr class=""><th scope="row">2015-01-01T00:00Z</th><td>Present</td><td>163</td><td>163</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T01:00Z</th><td>Present</td><td>179</td><td>179</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T02:00Z</th><td>Present</td><td>136</td><td>136</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T03:00Z</th><td>Present</td><td>107</td><td>107</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T04:00Z</th><td>Present</td><td>119</td><td>119</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T05:00Z</th><td>Present</td><td>106</td><td>106</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T06:00Z</th><td>Present</td><td>98</td><td>98</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T07:00Z</th><td>Present</td><td>127</td><td>127</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T08:00Z</th><td>Present</td><td>128</td><td>128</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T09:00Z</th><td>Present</td><td>112</td><td>112</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T10:00Z</th><td>Present</td><td>172</td><td>172</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T11:00Z</th><td>Present</td><td>180</td><td>180</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T12:00Z</th><td>Present</td><td>189</td><td>189</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T13:00Z</th><td>Present</td><td>185</td><td>185</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T14:00Z</th><td>Present</td><td>229</td><td>229</td><td>+0</td></tr>
+<tr class="recovered"><th scope="row">2015-01-01T15:00Z</th><td>Recovered input</td><td>0 (incomplete)</td><td>241</td><td>+241</td></tr>
+<tr class=""><th scope="row">2015-01-01T16:00Z</th><td>Present</td><td>248</td><td>248</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T17:00Z</th><td>Present</td><td>237</td><td>237</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T18:00Z</th><td>Present</td><td>235</td><td>235</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T19:00Z</th><td>Present</td><td>269</td><td>269</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T20:00Z</th><td>Present</td><td>298</td><td>298</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T21:00Z</th><td>Present</td><td>292</td><td>292</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T22:00Z</th><td>Present</td><td>253</td><td>253</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-01T23:00Z</th><td>Present</td><td>244</td><td>244</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T00:00Z</th><td>Present</td><td>219</td><td>219</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T01:00Z</th><td>Present</td><td>203</td><td>203</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T02:00Z</th><td>Present</td><td>166</td><td>166</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T03:00Z</th><td>Present</td><td>216</td><td>216</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T04:00Z</th><td>Present</td><td>191</td><td>191</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T05:00Z</th><td>Present</td><td>157</td><td>157</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T06:00Z</th><td>Present</td><td>196</td><td>196</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T07:00Z</th><td>Present</td><td>182</td><td>182</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T08:00Z</th><td>Present</td><td>213</td><td>213</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T09:00Z</th><td>Present</td><td>261</td><td>261</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T10:00Z</th><td>Present</td><td>315</td><td>315</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T11:00Z</th><td>Present</td><td>259</td><td>259</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T12:00Z</th><td>Present</td><td>310</td><td>310</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T13:00Z</th><td>Present</td><td>333</td><td>333</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T14:00Z</th><td>Present</td><td>367</td><td>367</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T15:00Z</th><td>Present</td><td>410</td><td>410</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T16:00Z</th><td>Present</td><td>472</td><td>472</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T17:00Z</th><td>Present</td><td>463</td><td>463</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T18:00Z</th><td>Present</td><td>448</td><td>448</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T19:00Z</th><td>Present</td><td>462</td><td>462</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T20:00Z</th><td>Present</td><td>485</td><td>485</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T21:00Z</th><td>Present</td><td>482</td><td>482</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T22:00Z</th><td>Present</td><td>461</td><td>461</td><td>+0</td></tr>
+<tr class=""><th scope="row">2015-01-02T23:00Z</th><td>Present</td><td>377</td><td>377</td><td>+0</td></tr></tbody>
+</table>
+</div>
+</section>
+<footer>Source: <a href="https://www.gharchive.org/">GH Archive public events</a>. Companion files: report.json and hourly.parquet.</footer>
+</main>
+</body>
+</html>
