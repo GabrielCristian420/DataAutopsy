@@ -109,7 +109,10 @@ class EvidenceTests(unittest.TestCase):
                     "batches": [{"id": "one", "rows": []}, {"id": "two", "rows": []}],
                 }
             ).encode()
-            sql = b"{{ config(materialized='incremental', incremental_strategy='append') }}"
+            sql = (
+                b"{{ config(materialized='incremental', incremental_strategy='append') }}\n"
+                b"select id from {{ source('fixture', 'sales') }} where unique_key = 'retail'"
+            )
             model.write_bytes(sql)
             counter = iter(range(6))
 
@@ -162,6 +165,8 @@ class EvidenceTests(unittest.TestCase):
                 "status": "match",
             }
             verify(report, model, case, 0)
+            with self.assertRaises(ValueError):
+                verify(dict(report, configured_key="retail"), model, case, 0)
             bad = copy.deepcopy(report)
             bad["checkpoints"][1]["actual"]["strategy"] = "delete+insert"
             with self.assertRaises(ValueError):
