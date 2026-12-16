@@ -39,6 +39,7 @@ class Case:
 
 
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
+_COLUMN_NAME = re.compile(r"(?=.{1,63}$)_?[a-z][a-z0-9_]*")
 _TYPES = {
     "INTEGER": (-(2**31), 2**31 - 1),
     "BIGINT": (-(2**63), 2**63 - 1),
@@ -112,7 +113,7 @@ def load_case(path: Path) -> Case:
             _object(col, ("name", "type"))
             if (
                 not isinstance(col["name"], str)
-                or not re.fullmatch(r"(?=.{1,63}$)_?[a-z][a-z0-9_]*", col["name"])
+                or not _COLUMN_NAME.fullmatch(col["name"])
                 or not isinstance(col["type"], str)
                 or col["type"] not in _TYPES
             ):
@@ -218,9 +219,9 @@ class _SQL:
         self.i = 0
         self.relations = {"__da_source", "__da_this"}
 
-    def identifier(self):
+    def identifier(self, pattern=_IDENTIFIER):
         token = self.peek()
-        if not _identifier(token) or token in _RESERVED:
+        if not pattern.fullmatch(token or "") or token in _RESERVED:
             _unsupported()
         self.i += 1
         return token
@@ -287,8 +288,11 @@ class _SQL:
             self.i += 1
             qualified = self.take(".")
             if qualified:
+                # The leading underscore exception is for columns, not relation names.
+                if not _identifier(token):
+                    _unsupported()
                 if not self.take("*"):
-                    self.identifier()
+                    self.identifier(_COLUMN_NAME)
             if self.take("->>"):
                 # Only a single literal field on a column, never a dynamic path.
                 if not re.fullmatch(r"'[A-Za-z_][A-Za-z0-9_]*'", self.peek() or ""):

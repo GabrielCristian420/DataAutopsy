@@ -138,6 +138,27 @@ class ContractTests(unittest.TestCase):
         self.unsupported(keyed.replace("'order_id'", "'none'"), "none")
         self.unsupported(keyed.replace(", incremental_strategy='append'", ""), "order_id")
 
+    def test_qualified_ingestion_column_in_cte(self):
+        self.data["source"]["columns"][2]["name"] = "_ingested_at"
+        self.write()
+        case = load_case(self.path)
+        model = (EXAMPLES / "models/append_orders.sql").read_text().replace(
+            "arrival", "_ingested_at"
+        )
+        self.assertEqual(validate_scope(model.encode(), "none", case), "append")
+        for invalid in (
+            "s._",
+            "s._1",
+            "s.__ingested_at",
+            "s._" + "a" * 63,
+            "_s._ingested_at",
+            "s._ingested_at.other",
+        ):
+            with self.subTest(column=invalid):
+                with self.assertRaises(ContractError) as caught:
+                    validate_scope(model.replace("s._ingested_at", invalid).encode(), "none", case)
+                self.assertEqual(caught.exception.reason, "unsupported")
+
     def test_ingestion_metadata_and_literal_json_fields(self):
         self.data["source"]["columns"][2]["name"] = "_ingested_at"
         self.write()
