@@ -196,6 +196,9 @@ def archive_rows(source):
                 entry = json.loads(raw, object_pairs_hook=strict_object, parse_constant=invalid_constant)
                 if not isinstance(entry, dict) or not isinstance(entry.get("type"), str) or not entry["type"].strip():
                     raise ValueError("invalid event record")
+                public = entry.get("public", True)
+                if not isinstance(public, bool):
+                    raise ValueError("public must be a boolean")
                 key = entry.get("id")
                 if not isinstance(key, str) or not key.strip():
                     raise ValueError("invalid event ID")
@@ -223,7 +226,7 @@ def archive_rows(source):
                 repo.encode("utf-8")
             except (ValueError, KeyError, TypeError, OverflowError, RecursionError) as error:
                 raise ValueError(f"line {records}: {error}") from error
-            yield len(raw), (key, stamp, repo)
+            yield len(raw), (key, stamp, repo) if public else None
     if records == 0:
         raise ValueError("GH Archive hour contains no records")
 

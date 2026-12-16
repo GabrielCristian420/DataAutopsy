@@ -196,7 +196,8 @@ def verify_raw(paths, start, end, *, expected_digests=None):
                     for line in file:
                         total += 1
                         event = json.loads(line)
-                        if event["type"] == "PullRequestEvent" and event["payload"]["action"] == "opened":
+                        if (event.get("public", True) is True and event["type"] == "PullRequestEvent"
+                                and event["payload"]["action"] == "opened"):
                             timestamp = event["created_at"]
                             stamp = datetime.fromisoformat(timestamp.removesuffix("Z") + "+00:00"
                                                            if timestamp.endswith("Z") else timestamp)
