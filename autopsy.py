@@ -261,9 +261,14 @@ def stage_archive(db, source):
     return records, selected
 
 
+def validate_archive_name(source_hour, path):
+    expected = filename(source_hour)
+    if path.name != expected:
+        raise ValueError(f"expected source file named {expected}")
+
+
 def ingest(db, source_hour, path):
-    if path.name != filename(source_hour):
-        raise ValueError(f"expected source file named {filename(source_hour)}")
+    validate_archive_name(source_hour, path)
     with tempfile.TemporaryFile() as copy:
         checksum = archive_copy(path, copy)
         with transaction(db):
@@ -363,9 +368,13 @@ def report(db, start, end):
             "hours": breakdown}
 
 
-def snapshot(db, name, start, end):
+def validate_snapshot_name(name):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", name):
         raise ValueError("snapshot name must have 1–60 letters, digits, underscores or hyphens")
+
+
+def snapshot(db, name, start, end):
+    validate_snapshot_name(name)
     with transaction(db):
         if db.execute("SELECT 1 FROM snapshots WHERE name = ?", [name]).fetchone():
             raise ValueError(f"snapshot already exists: {name}")
@@ -448,15 +457,24 @@ def main():
         if args.command == "demo":
             out = demo()
         else:
+            if args.command in ("ingest", "explain-source"):
+                source_hour = hour(args.hour)
+            if args.command == "ingest":
+                validate_archive_name(source_hour, args.archive)
+            if args.command == "snapshot":
+                validate_snapshot_name(args.name)
+            if args.command in ("report", "snapshot"):
+                start, end = hour(args.start), hour(args.end)
+                hour_range(start, end)
             with connect(args.db, read_only=args.command in ("report", "show", "diff", "explain-source")) as db:
                 if args.command == "ingest":
-                    out = ingest(db, hour(args.hour), args.archive)
+                    out = ingest(db, source_hour, args.archive)
                 elif args.command == "report":
-                    out = report(db, hour(args.start), hour(args.end))
+                    out = report(db, start, end)
                 elif args.command == "snapshot":
-                    out = snapshot(db, args.name, hour(args.start), hour(args.end))
+                    out = snapshot(db, args.name, start, end)
                 elif args.command == "explain-source":
-                    out = explain_source(db, hour(args.hour))
+                    out = explain_source(db, source_hour)
                 elif args.command == "show":
                     out = saved(db, args.name)
                 else:

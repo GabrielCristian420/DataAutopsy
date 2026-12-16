@@ -532,6 +532,44 @@ class WarehouseTests(unittest.TestCase):
                         da.connect(db, read_only=read_only)
                 self.assertEqual(db.read_bytes(), original)
 
+    def test_invalid_cli_arguments_do_not_create_or_change_a_warehouse(self):
+        archive = self.root / da.filename(self.start)
+        da.fixture(archive, [da.sample("preflight", self.start)])
+        start, end = da.label(self.start), da.label(self.next)
+        cases = [
+            (["ingest", "2024-12-31T23:01Z", str(archive)], "use a UTC hour"),
+            (["ingest", "2024-02-30T23:00Z", str(archive)], "day is out of range"),
+            (["ingest", start, "wrong.json.gz"], "expected source file named"),
+            (["snapshot", "bad name", start, end], "snapshot name"),
+            (["snapshot", "x" * 61, start, end], "snapshot name"),
+            (["snapshot", "before", "23:00", end], "use a UTC hour"),
+            (["snapshot", "before", start, start], "report must span"),
+            (["snapshot", "before", end, start], "report must span"),
+            (["snapshot", "before", start, "2025-02-01T00:00Z"], "report must span"),
+            (["report", "23:00", end], "use a UTC hour"),
+            (["explain-source", "23:00"], "use a UTC hour"),
+        ]
+        for index, (args, reason) in enumerate(cases):
+            with self.subTest(args=args):
+                path = self.root / f"preflight-{index}.duckdb"
+                cli = [sys.executable, "-B", da.__file__, "--db", str(path)]
+                rejected = subprocess.run(cli + args, capture_output=True, text=True, timeout=15)
+                self.assertEqual(rejected.returncode, 2, rejected.stderr)
+                self.assertIn(reason, rejected.stderr)
+                self.assertFalse(path.exists())
+                self.assertFalse(path.with_suffix(".duckdb.wal").exists())
+
+                accepted = subprocess.run(cli + ["ingest", start, str(archive)],
+                                          capture_output=True, text=True, timeout=15)
+                self.assertEqual(accepted.returncode, 0, accepted.stderr)
+                self.assertEqual(json.loads(accepted.stdout)["inserted"], 1)
+                before = path.read_bytes()
+                rejected = subprocess.run(cli + args, capture_output=True, text=True, timeout=15)
+                self.assertEqual(rejected.returncode, 2, rejected.stderr)
+                self.assertIn(reason, rejected.stderr)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertFalse(path.with_suffix(".duckdb.wal").exists())
+
     def test_existing_warehouse_without_schema_marker_can_reopen(self):
         import duckdb
 
