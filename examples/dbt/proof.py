@@ -48,8 +48,12 @@ test = """  - name: delta_MODEL
 """
 
 def run(folder, *args):
-    env = dict(os.environ, DBT_SEND_ANONYMOUS_USAGE_STATS="false",
-               DBT_USE_COLORS="false", DO_NOT_TRACK="1")
+    # As in the checker, keep the caller's dbt project, target and logs out of the demo.
+    keys = ("SYSTEMROOT", "WINDIR", "PATH", "PATHEXT", "COMSPEC")
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env.update(HOME=str(folder), USERPROFILE=str(folder), TMPDIR=str(folder),
+               TEMP=str(folder), TMP=str(folder), DBT_SEND_ANONYMOUS_USAGE_STATS="false",
+               DBT_USE_COLORS="false", DO_NOT_TRACK="1", PYTHONIOENCODING="utf-8")
     subprocess.run(["dbt", "--quiet", *args, "--profiles-dir", ".", "--no-version-check"],
                    cwd=folder, env=env, check=True)
     records = json.loads((folder / "target/run_results.json").read_text(encoding="utf-8"))["results"]
