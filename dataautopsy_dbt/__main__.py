@@ -8,6 +8,17 @@ from pathlib import Path
 from .report import publish
 
 
+def _display_path(path):
+    text = str(path)
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding:
+        try:
+            text.encode(encoding)
+        except UnicodeEncodeError:
+            return ascii(text)
+    return text
+
+
 def _timeout(value):
     seconds = int(value)
     if not 1 <= seconds <= 900:
@@ -83,7 +94,7 @@ def main(argv=None):
                 "Cannot install. Check the project path, permissions and package.", file=sys.stderr
             )
             return 2
-        print(f"Installed {target}. Open a new agent session in the project.")
+        print(f"Installed {_display_path(target)}. Open a new agent session in the project.")
         return 0
 
     out = args.out.absolute()
@@ -141,13 +152,13 @@ def main(argv=None):
         )
     where = result["failed_at"] or result["first_divergence"]
     detail = f" at {where}" if where else ""
-    print(f"{result['status']} / {result['reason']}{detail}   {args.out / 'result.json'}")
+    print(f"{result['status']} / {result['reason']}{detail}   {_display_path(args.out / 'result.json')}")
     if args.minimize:
         info = result["minimization"]
         if minimized is not None:
             print(
                 f"verified reduction   {info['original_rows']} -> {info['final_rows']} rows   "
-                f"{args.out / 'minimized-case.json'}"
+                f"{_display_path(args.out / 'minimized-case.json')}"
             )
         else:
             print(f"minimization / {info['status']}   original verdict retained")
