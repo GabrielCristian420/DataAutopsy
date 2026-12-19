@@ -56,6 +56,7 @@ def verify(report, model, case, code):
             ("reference", "full_refresh"),
         ):
             run = point[side]
+            require(isinstance(run, dict))
             require(
                 (
                     run.get("strategy")

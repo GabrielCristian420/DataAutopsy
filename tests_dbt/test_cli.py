@@ -181,6 +181,25 @@ class RealModelTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify(result, model, case.read_bytes(), 1 - proc.returncode)
                 points = result["checkpoints"]
+                # Missing or partially written per-run evidence is inconclusive, not a crash.
+                for side, invalid in (("actual", None), ("reference", [])):
+                    with self.subTest(incomplete=side):
+                        first = {**points[0], side: invalid}
+                        broken = {**result, "checkpoints": [first, *points[1:]]}
+                        candidate = Path(tmp) / "incomplete.json"
+                        candidate.write_text(json.dumps(broken), encoding="utf-8")
+                        observed = subprocess.run(
+                            [
+                                sys.executable, SKILL / "scripts/verify.py", candidate,
+                                model, case, str(proc.returncode),
+                            ],
+                            capture_output=True,
+                            text=True,
+                            timeout=30,
+                        )
+                        self.assertEqual(observed.returncode, 2, observed.stdout + observed.stderr)
+                        self.assertIn("Inconclusive.", observed.stdout)
+                        self.assertEqual(observed.stderr, "")
                 with self.assertRaises(ValueError):
                     verify(
                         dict(result, checkpoints=points[:-1]),
